@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toolbox-cache-v11';
+const CACHE_NAME = 'toolbox-cache-v12';
 
 const urlsToCache = [
     './',
