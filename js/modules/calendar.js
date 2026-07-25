@@ -11,7 +11,7 @@ let presets = [];
 let sharedUsersData = {}; 
 let filters = {}; 
 let quickModePreset = null; 
-let quickSelectedDates = new Set(); // Gestisce la selezione multipla dei giorni
+let quickSelectedDates = new Set(); 
 let pendingRequests = [];
 let myProfile = { name: '', sharedWith: [] };
 let isModuleInitialized = false; 
@@ -136,16 +136,6 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE NOME UTENTE -->
-        <div id="cal-name-modal" class="modal-overlay hidden" style="z-index: 2100;">
-            <div class="modal-content">
-                <h2>Benvenuto nel Calendario!</h2>
-                <p style="margin-bottom: 1rem; font-size:0.9rem; color:var(--text-secondary);">Per condividere eventi con altri, devi impostare un nome di riconoscimento.</p>
-                <input type="text" id="cal-setup-name" class="input-select" placeholder="Il tuo Nome (es. Marco R.)" style="width:100%; margin-bottom:1rem;">
-                <button id="btn-save-name" class="btn primary" style="width:100%;">Salva e Inizia</button>
-            </div>
-        </div>
-
         <!-- MODALE DETTAGLI DEL GIORNO -->
         <div id="cal-day-details-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
@@ -162,7 +152,7 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE AGGIUNGI VOCE (Si sovrappone al dettaglio giorno) -->
+        <!-- MODALE AGGIUNGI VOCE -->
         <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2100;">
             <div class="modal-content">
                 <div class="modal-header">
@@ -283,28 +273,20 @@ async function checkUserProfile() {
     const userRef = doc(db, 'users', auth.currentUser.uid);
     const snap = await getDoc(userRef);
     
+    // Leggiamo Nome e Cognome dai dati salvati in app.js
     if (snap.exists()) {
         const data = snap.data();
-        if (!data.displayName) {
-            document.getElementById('cal-name-modal').classList.remove('hidden');
-        } else {
-            myProfile.name = data.displayName;
-            myProfile.sharedWith = data.sharedWith || [];
-            initDataListeners();
-        }
+        const fname = data.firstName || 'Utente';
+        const lname = data.lastName || '';
+        myProfile.name = `${fname} ${lname}`.trim();
+        myProfile.sharedWith = data.sharedWith || [];
     } else {
-        document.getElementById('cal-name-modal').classList.remove('hidden');
-    }
-
-    document.getElementById('btn-save-name').addEventListener('click', async () => {
-        const name = document.getElementById('cal-setup-name').value.trim();
-        if (name.length < 2) return alert("Inserisci un nome valido.");
-        await setDoc(userRef, { displayName: name }, { merge: true });
-        myProfile.name = name;
+        myProfile.name = 'Utente';
         myProfile.sharedWith = [];
-        document.getElementById('cal-name-modal').classList.add('hidden');
-        initDataListeners();
-    });
+    }
+    
+    // Avvia i listener senza mostrare più finestre
+    initDataListeners();
 }
 
 function initDataListeners() {
@@ -313,16 +295,24 @@ function initDataListeners() {
     if (!filters[uid]) filters[uid] = { events: true, shifts: true };
     sharedUsersData[uid] = { name: myProfile.name, email: auth.currentUser.email };
 
+    // Ascolta i cambiamenti nel profilo dell'utente (es. nuovi amici aggiunti)
     onSnapshot(doc(db, 'users', uid), async (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
             myProfile.sharedWith = data.sharedWith || [];
             
+            // Scarica i nomi degli utenti condivisi usando firstName e lastName
             for (let friendUid of myProfile.sharedWith) {
                 if (!filters[friendUid]) filters[friendUid] = { events: true, shifts: true };
                 if (!sharedUsersData[friendUid]) {
                     const friendSnap = await getDoc(doc(db, 'users', friendUid));
-                    if (friendSnap.exists()) sharedUsersData[friendUid] = { name: friendSnap.data().displayName, email: friendSnap.data().email };
+                    if (friendSnap.exists()) {
+                        const fd = friendSnap.data();
+                        sharedUsersData[friendUid] = { 
+                            name: `${fd.firstName || ''} ${fd.lastName || ''}`.trim() || fd.email, 
+                            email: fd.email 
+                        };
+                    }
                 }
             }
             renderFilters();
@@ -354,6 +344,7 @@ function initDataListeners() {
         renderRequests();
     });
 
+    // Ascolta e aggiorna live gli eventi
     onSnapshot(collection(db, 'calendar_entries'), (snap) => {
         entries = [];
         snap.forEach(d => {
@@ -363,10 +354,13 @@ function initDataListeners() {
             }
         });
         
-        // Se il modale dettaglio è aperto, lo ricarichiamo live
-        const addDateInput = document.getElementById('add-date').value;
-        if (!document.getElementById('cal-day-details-modal').classList.contains('hidden') && addDateInput) {
-            openDayDetails(addDateInput);
+        const addDateInput = document.getElementById('add-date');
+        if (addDateInput) {
+            const dateStr = addDateInput.value;
+            const detailsModal = document.getElementById('cal-day-details-modal');
+            if (detailsModal && !detailsModal.classList.contains('hidden') && dateStr) {
+                openDayDetails(dateStr);
+            }
         }
         
         renderCalendar();
@@ -411,7 +405,6 @@ function renderCalendar() {
         const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
         cell.dataset.date = dateStr;
         
-        // Mantieni la selezione multipla attiva durante i re-render (es. cambio mese)
         if (quickModePreset && quickSelectedDates.has(dateStr)) {
             cell.classList.add('quick-selected');
         }
@@ -446,7 +439,6 @@ function renderCalendar() {
 
 function handleDayClick(dateStr, cellElement) {
     if (quickModePreset) {
-        // Logica Selezione Multipla
         if (quickSelectedDates.has(dateStr)) {
             quickSelectedDates.delete(dateStr);
             cellElement.classList.remove('quick-selected');
@@ -463,7 +455,6 @@ function handleDayClick(dateStr, cellElement) {
             btnApply.style.display = 'none';
         }
     } else {
-        // Apre i dettagli del giorno
         openDayDetails(dateStr);
     }
 }
@@ -501,6 +492,9 @@ function openDayDetails(dateStr) {
             div.className = `preset-row`;
             div.style.borderLeft = entry.isPrivate ? '4px solid #ef4444' : (entry.type === 'shift' ? '4px solid #10b981' : '4px solid #f59e0b');
             
+            // Pulsante elimina per l'evento singolo (visibile solo se l'evento è proprio)
+            let deleteBtnHtml = isMine ? `<button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; margin-left:0.5rem;"><span class="material-symbols-outlined">delete</span></button>` : '';
+
             div.innerHTML = `
                 <div style="flex:1;">
                     <div style="font-weight:bold; margin-bottom:0.2rem;">${entry.title} ${initial}</div>
@@ -509,8 +503,21 @@ function openDayDetails(dateStr) {
                         ${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}
                     </div>
                 </div>
+                ${deleteBtnHtml}
             `;
             cont.appendChild(div);
+        });
+
+        // Event listener per eliminare un evento dal dettaglio
+        document.querySelectorAll('.btn-del-entry').forEach(b => {
+            b.addEventListener('click', async (e) => {
+                const entryId = e.currentTarget.dataset.id;
+                try {
+                    await deleteDoc(doc(db, 'calendar_entries', entryId));
+                } catch (err) {
+                    console.error("Errore cancellazione:", err);
+                }
+            });
         });
     }
     
@@ -590,17 +597,17 @@ function renderPresets() {
         b.addEventListener('click', (e) => {
             const preset = presets.find(x => x.id === e.currentTarget.dataset.id);
             quickModePreset = preset;
-            quickSelectedDates.clear(); // Reset selezioni precedenti
+            quickSelectedDates.clear(); 
             
             document.getElementById('cal-presets-modal').classList.add('hidden');
             document.getElementById('cal-menu-modal').classList.add('hidden');
             
             const banner = document.getElementById('quick-mode-banner');
             document.getElementById('quick-mode-name').innerText = preset.name;
-            document.getElementById('btn-apply-quick').style.display = 'none'; // Nascondi tasto salva finché non selezioni
+            document.getElementById('btn-apply-quick').style.display = 'none'; 
             banner.classList.remove('hidden');
             
-            renderCalendar(); // Rimuove eventuali highlight vecchi
+            renderCalendar(); 
         });
     });
 }
@@ -659,12 +666,10 @@ function bindCalendarEvents() {
 
 // --- EVENTI MODALI ---
 function bindModalEvents() {
-    // Chiusura Modali
     document.getElementById('btn-close-menu').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.add('hidden'));
     document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('cal-add-modal').classList.add('hidden'));
     document.getElementById('btn-close-day-details').addEventListener('click', () => document.getElementById('cal-day-details-modal').classList.add('hidden'));
     
-    // Tasto '+' dentro i Dettagli del Giorno
     document.getElementById('btn-add-from-day').addEventListener('click', () => {
         document.getElementById('cal-add-modal').classList.remove('hidden');
     });
@@ -681,15 +686,13 @@ function bindModalEvents() {
     document.getElementById('btn-open-presets').addEventListener('click', () => document.getElementById('cal-presets-modal').classList.remove('hidden'));
     document.getElementById('btn-close-presets').addEventListener('click', () => document.getElementById('cal-presets-modal').classList.add('hidden'));
 
-    // Uscita Quick Mode
     document.getElementById('btn-exit-quick').addEventListener('click', () => {
         quickModePreset = null;
         quickSelectedDates.clear();
         document.getElementById('quick-mode-banner').classList.add('hidden');
-        renderCalendar(); // Toglie il verde dai giorni
+        renderCalendar(); 
     });
 
-    // Applica Quick Mode (Salva Multiplo)
     document.getElementById('btn-apply-quick').addEventListener('click', async () => {
         if (quickSelectedDates.size === 0 || !quickModePreset) return;
         
@@ -712,11 +715,10 @@ function bindModalEvents() {
             }
             await Promise.all(promises);
             
-            // Reset dopo aver salvato
             quickModePreset = null;
             quickSelectedDates.clear();
             document.getElementById('quick-mode-banner').classList.add('hidden');
-            renderCalendar(); // Aggiorna UI rimuovendo selezioni
+            renderCalendar(); 
         } catch (e) {
             console.error(e);
             alert("Errore durante l'assegnazione dei turni.");
@@ -726,12 +728,10 @@ function bindModalEvents() {
         }
     });
 
-    // Toggle Form "Aggiungi Turno" (Preset)
     document.getElementById('btn-show-add-preset').addEventListener('click', () => {
         document.getElementById('add-preset-form').classList.toggle('hidden');
     });
 
-    // Toggle tipo evento in Aggiungi
     document.querySelectorAll('input[name="entry_type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             const endInp = document.getElementById('add-end');
@@ -746,7 +746,6 @@ function bindModalEvents() {
         });
     });
 
-    // Salva Entrata Calendario Singola
     document.getElementById('btn-save-entry').addEventListener('click', async () => {
         const type = document.querySelector('input[name="entry_type"]:checked').value;
         let title = document.getElementById('add-title').value.trim();
@@ -777,7 +776,6 @@ function bindModalEvents() {
         }
     });
 
-    // Salva Turno Rapido (Preset)
     document.getElementById('btn-save-preset').addEventListener('click', async () => {
         const name = document.getElementById('preset-name').value.trim();
         const start = document.getElementById('preset-start').value;
@@ -799,7 +797,6 @@ function bindModalEvents() {
         }
     });
 
-    // Invia Richiesta Condivisione
     document.getElementById('btn-send-share').addEventListener('click', async () => {
         const email = document.getElementById('share-email').value.trim();
         const msgEl = document.getElementById('share-msg');
