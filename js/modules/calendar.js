@@ -1,7 +1,8 @@
-import { auth } from '../firebase-init.js';
+import { app, auth } from '../firebase-init.js';
 import { getFirestore, collection, addDoc, query, where, getDocs, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-const db = getFirestore();
+// FIX CRITICO: Passiamo 'app' a getFirestore per assicurarci che usi l'istanza corretta
+const db = getFirestore(app);
 
 // --- STATO GLOBALE DEL MODULO ---
 let containerEl = null;
@@ -37,6 +38,64 @@ export async function init(container) {
     
     await checkUserProfile();
 }
+
+// --- CALCOLO SANTI E FESTIVITA' ---
+const santiDic = [
+    /* Gen */ ["Maria SS. Madre di Dio", "S. Basilio", "S. Genoveffa", "S. Ermete", "S. Amelia", "Epifania", "S. Luciano", "S. Massimo", "S. Giuliano", "S. Aldo", "S. Igino", "S. Modesto", "S. Ilario", "S. Felice", "S. Mauro", "S. Marcello", "S. Antonio abate", "S. Margherita", "S. Mario", "S. Sebastiano", "S. Agnese", "S. Vincenzo", "S. Emerenziana", "S. Francesco di Sales", "Conversione di S. Paolo", "S. Tito", "S. Angela Merici", "S. Tommaso d'Aquino", "S. Costanzo", "S. Martina", "S. Giovanni Bosco"],
+    /* Feb */ ["S. Verdiana", "Presentazione", "S. Biagio", "S. Gilberto", "S. Agata", "S. Paolo Miki", "S. Teodoro", "S. Girolamo Emiliani", "S. Apollonia", "S. Scolastica", "S. Dante", "S. Eulalia", "S. Maura", "S. Valentino", "S. Faustino", "S. Giuliana", "S. Donato", "S. Simone", "S. Mansueto", "S. Silvano", "S. Pier Damiani", "S. Margherita", "S. Renzo", "S. Edilberto", "S. Cesario", "S. Romeo", "S. Leandro", "S. Romano", "S. Giusto"], // Fino al 29
+    /* Mar */ ["S. Albino", "S. Basileo", "S. Cunegonda", "S. Casimiro", "S. Adriano", "S. Giordano", "S. Perpetua", "S. Giovanni di Dio", "S. Francesca Romana", "S. Simplicio", "S. Costantino", "S. Massimiliano", "S. Arrigo", "S. Matilde", "S. Luisa", "S. Ilario", "S. Patrizio", "S. Cirillo", "S. Giuseppe", "S. Alessandra", "S. Benedetto", "S. Lea", "S. Turibio", "S. Romolo", "Annunciazione", "S. Emanuele", "S. Augusto", "S. Sisto III", "S. Secondo", "S. Amedeo", "S. Beniamino"],
+    /* Apr */ ["S. Ugo", "S. Francesco di Paola", "S. Riccardo", "S. Isidoro", "S. Vincenzo Ferrer", "S. Guglielmo", "S. Ermanno", "S. Alberto", "S. Maria Cleofe", "S. Terenzio", "S. Stanislao", "S. Giulio", "S. Martino", "S. Abbondio", "S. Annibale", "S. Lamberto", "S. Roberto", "S. Galdino", "S. Ermogene", "S. Adalgisa", "S. Anselmo", "S. Caio", "S. Giorgio", "S. Fedele", "S. Marco evangelista", "S. Marcellino", "S. Zita", "S. Valeria", "S. Caterina da Siena", "S. Pio V"],
+    /* Mag */ ["S. Giuseppe artigiano", "S. Cesare", "S. Filippo", "S. Silvano", "S. Pellegrino", "S. Giuditta", "S. Flavia", "S. Desiderato", "S. Pacomio", "S. Antonino", "S. Fabio", "S. Rossana", "S. Emma", "S. Mattia", "S. Torquato", "S. Ubaldo", "S. Pasquale", "S. Giovanni I", "S. Pietro di Morrone", "S. Bernardino", "S. Vittorio", "S. Rita da Cascia", "S. Desiderio", "Maria Ausiliatrice", "S. Beda", "S. Filippo Neri", "S. Agostino", "S. Emilio", "S. Massimino", "S. Ferdinando", "Visitazione di Maria"],
+    /* Giu */ ["S. Giustino", "S. Marcellino", "S. Carlo Lwanga", "S. Quirino", "S. Bonifacio", "S. Norberto", "S. Roberto", "S. Medardo", "S. Efrem", "S. Diana", "S. Barnaba", "S. Guido", "S. Antonio da Padova", "S. Eliseo", "S. Vito", "S. Aureliano", "S. Gregorio", "S. Marina", "S. Gervasio", "S. Silverio", "S. Luigi Gonzaga", "S. Paolino", "S. Lanfranco", "Natività S. Giovanni", "S. Guglielmo", "S. Vigilio", "S. Cirillo", "S. Ireneo", "SS. Pietro e Paolo", "Primi Martiri"],
+    /* Lug */ ["S. Teobaldo", "S. Ottone", "S. Tommaso apostolo", "S. Elisabetta", "S. Antonio M. Zaccaria", "S. Maria Goretti", "S. Edda", "S. Adriano", "S. Letizia", "S. Silvana", "S. Benedetto", "S. Fortunato", "S. Enrico", "S. Camillo", "S. Bonaventura", "Beata Vergine del Carmelo", "S. Alessio", "S. Federico", "S. Simmaco", "S. Margherita", "S. Lorenzo da Brindisi", "S. Maria Maddalena", "S. Brigida", "S. Cristina", "S. Giacomo apostolo", "S. Anna", "S. Liliana", "S. Nazario", "S. Marta", "S. Pietro Crisologo", "S. Ignazio di Loyola"],
+    /* Ago */ ["S. Alfonso", "S. Eusebio", "S. Lidia", "S. Nicodemo", "S. Osvaldo", "Trasfigurazione", "S. Gaetano", "S. Domenico", "S. Romano", "S. Lorenzo", "S. Chiara", "S. Ercolano", "S. Ippolito", "S. Alfredo", "Assunzione di Maria", "S. Rocco", "S. Giacinto", "S. Elena", "S. Giovanni Eudes", "S. Bernardo", "S. Pio X", "B.V. Maria Regina", "S. Rosa da Lima", "S. Bartolomeo", "S. Ludovico", "S. Alessandro", "S. Monica", "S. Agostino", "Martirio S. Giovanni B.", "S. Faustina", "S. Aristide"],
+    /* Set */ ["S. Egidio", "S. Elpidio", "S. Gregorio", "S. Rosalia", "S. Teresa di Calcutta", "S. Umberto", "S. Regina", "Natività B.V. Maria", "S. Sergio", "S. Nicola da Tolentino", "S. Diomede", "Nome di Maria", "S. Maurilio", "Esaltazione della Croce", "B.V. Maria Addolorata", "S. Cornelio", "S. Roberto", "S. Sofia", "S. Gennaro", "S. Eustachio", "S. Matteo", "S. Maurizio", "S. Lino", "S. Pacifico", "S. Aurelia", "S. Cosimo", "S. Vincenzo", "S. Venceslao", "S. Michele", "S. Girolamo"],
+    /* Ott */ ["S. Teresa di G.B.", "Angeli Custodi", "S. Gerardo", "S. Francesco d'Assisi", "S. Placido", "S. Bruno", "B.V. Maria del Rosario", "S. Pelagia", "S. Dionigi", "S. Daniele", "S. Firmino", "S. Serafino", "S. Edoardo", "S. Callisto", "S. Teresa d'Avila", "S. Edvige", "S. Ignazio d'Antiochia", "S. Luca evangelista", "S. Isacco", "S. Irene", "S. Orsola", "S. Donato", "S. Giovanni da Capestrano", "S. Antonio M. Claret", "S. Crispino", "S. Evaristo", "S. Fiorenzo", "S. Simone", "S. Ermelinda", "S. Germano", "S. Lucilla"],
+    /* Nov */ ["Tutti i Santi", "Comm. Fedeli Defunti", "S. Silvia", "S. Carlo Borromeo", "S. Zaccaria", "S. Leonardo", "S. Ernesto", "S. Goffredo", "S. Oreste", "S. Leone Magno", "S. Martino di Tours", "S. Renato", "S. Diego", "S. Giocondo", "S. Alberto Magno", "S. Margherita", "S. Elisabetta", "S. Oddone", "S. Fausto", "S. Benigno", "Presentazione B.V. Maria", "S. Cecilia", "S. Clemente", "S. Flora", "S. Caterina d'Alessandria", "S. Corrado", "S. Virgilio", "S. Giacomo", "S. Saturnino", "S. Andrea apostolo"],
+    /* Dic */ ["S. Eligio", "S. Bibiana", "S. Francesco Saverio", "S. Barbara", "S. Giulio", "S. Nicola di Bari", "S. Ambrogio", "Immacolata Concezione", "S. Siro", "B.V. Maria di Loreto", "S. Damaso", "S. Giovanna", "S. Lucia", "S. Giovanni della Croce", "S. Valeriano", "S. Adelaide", "S. Lazzaro", "S. Graziano", "S. Fausta", "S. Liberato", "S. Pietro Canisio", "S. Francesca Cabrini", "S. Giovanni da Kety", "S. Adele", "Natale del Signore", "S. Stefano", "S. Giovanni apostolo", "SS. Innocenti", "S. Tommaso Becket", "S. Eugenio", "S. Silvestro"]
+];
+
+const festeFisse = {
+    "01-01": "Capodanno", "06-01": "Epifania", "25-04": "Festa della Liberazione", "01-05": "Festa dei Lavoratori", 
+    "02-06": "Festa della Repubblica", "15-08": "Ferragosto", "01-11": "Tutti i Santi", "08-12": "Immacolata Concezione", 
+    "25-12": "Natale", "26-12": "Santo Stefano"
+};
+
+// Algoritmo Computus per la data di Pasqua
+function getPasqua(anno) {
+    const C = Math.floor(anno/100);
+    const N = anno - 19*Math.floor(anno/19);
+    const K = Math.floor((C - 17)/25);
+    let I = C - Math.floor(C/4) - Math.floor((C - K)/3) + 19*N + 15;
+    I = I - 30*Math.floor((I/30));
+    I = I - Math.floor(I/28)*(1 - Math.floor(I/28)*Math.floor(29/(I + 1))*Math.floor((21 - N)/11));
+    let J = anno + Math.floor(anno/4) + I + 2 - C + Math.floor(C/4);
+    J = J - 7*Math.floor(J/7);
+    const L = I - J;
+    const M = 3 + Math.floor((L + 40)/44);
+    const D = L + 28 - 31*Math.floor(M/4);
+    return { mese: M, giorno: D };
+}
+
+function getDayInfo(d, m, y) {
+    const dateKey = `${String(d).padStart(2,'0')}-${String(m).padStart(2,'0')}`;
+    let festa = festeFisse[dateKey] || null;
+    
+    // Controllo Pasqua e Pasquetta
+    const pasqua = getPasqua(y);
+    if (d === pasqua.giorno && m === pasqua.mese) festa = "Pasqua";
+    else {
+        let pData = new Date(y, pasqua.mese - 1, pasqua.giorno + 1); // Giorno dopo
+        if (d === pData.getDate() && m === pData.getMonth() + 1) festa = "Pasquetta (Lunedì dell'Angelo)";
+    }
+    
+    // Santo del giorno
+    let santo = "Santo del giorno";
+    if (santiDic[m - 1] && santiDic[m - 1][d - 1]) santo = santiDic[m - 1][d - 1];
+    
+    return { festa, santo };
+}
+
 
 // --- CSS SPECIFICO DEL MODULO ---
 function injectStyles() {
@@ -136,11 +195,24 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE DETTAGLI DEL GIORNO -->
+        <!-- MODALE NOME UTENTE -->
+        <div id="cal-name-modal" class="modal-overlay hidden" style="z-index: 2100;">
+            <div class="modal-content">
+                <h2>Benvenuto nel Calendario!</h2>
+                <p style="margin-bottom: 1rem; font-size:0.9rem; color:var(--text-secondary);">Per condividere eventi con altri, devi impostare un nome di riconoscimento.</p>
+                <input type="text" id="cal-setup-name" class="input-select" placeholder="Il tuo Nome (es. Marco R.)" style="width:100%; margin-bottom:1rem;">
+                <button id="btn-save-name" class="btn primary" style="width:100%;">Salva e Inizia</button>
+            </div>
+        </div>
+
+        <!-- MODALE DETTAGLI DEL GIORNO (Aggiunte festività/Santi) -->
         <div id="cal-day-details-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h2 id="day-details-title">Eventi</h2>
+                <div class="modal-header" style="align-items:flex-start; margin-bottom: 0.5rem;">
+                    <div>
+                        <h2 id="day-details-title" style="margin-bottom: 0.2rem;">Eventi</h2>
+                        <div id="day-details-subtitle" style="font-size:0.85rem; color:var(--text-secondary); line-height:1.2;"></div>
+                    </div>
                     <div style="display:flex; gap: 0.5rem;">
                         <button id="btn-add-from-day" class="icon-btn" style="color:var(--accent-color); border-color:var(--accent-color);"><span class="material-symbols-outlined">add</span></button>
                         <button id="btn-close-day-details" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
@@ -273,7 +345,6 @@ async function checkUserProfile() {
     const userRef = doc(db, 'users', auth.currentUser.uid);
     const snap = await getDoc(userRef);
     
-    // Leggiamo Nome e Cognome dai dati salvati in app.js
     if (snap.exists()) {
         const data = snap.data();
         const fname = data.firstName || 'Utente';
@@ -285,7 +356,6 @@ async function checkUserProfile() {
         myProfile.sharedWith = [];
     }
     
-    // Avvia i listener senza mostrare più finestre
     initDataListeners();
 }
 
@@ -295,13 +365,11 @@ function initDataListeners() {
     if (!filters[uid]) filters[uid] = { events: true, shifts: true };
     sharedUsersData[uid] = { name: myProfile.name, email: auth.currentUser.email };
 
-    // Ascolta i cambiamenti nel profilo dell'utente (es. nuovi amici aggiunti)
     onSnapshot(doc(db, 'users', uid), async (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
             myProfile.sharedWith = data.sharedWith || [];
             
-            // Scarica i nomi degli utenti condivisi usando firstName e lastName
             for (let friendUid of myProfile.sharedWith) {
                 if (!filters[friendUid]) filters[friendUid] = { events: true, shifts: true };
                 if (!sharedUsersData[friendUid]) {
@@ -344,7 +412,6 @@ function initDataListeners() {
         renderRequests();
     });
 
-    // Ascolta e aggiorna live gli eventi
     onSnapshot(collection(db, 'calendar_entries'), (snap) => {
         entries = [];
         snap.forEach(d => {
@@ -409,7 +476,11 @@ function renderCalendar() {
             cell.classList.add('quick-selected');
         }
         
-        cell.innerHTML = `<div class="cal-date">${i}</div>`;
+        // Verifica Santi/Festività per aggiungere un piccolo indicatore (opzionale)
+        const dayInfo = getDayInfo(i, month + 1, year);
+        let holiMarker = dayInfo.festa ? `<span style="color:#ef4444; font-size:1rem; line-height:0.5;">•</span>` : '';
+
+        cell.innerHTML = `<div class="cal-date">${holiMarker} ${i}</div>`;
         
         const dayEntries = entries.filter(e => e.date === dateStr);
         dayEntries.sort((a,b) => a.startTime.localeCompare(b.startTime));
@@ -462,7 +533,16 @@ function handleDayClick(dateStr, cellElement) {
 function openDayDetails(dateStr) {
     document.getElementById('add-date').value = dateStr;
     const [y, m, d] = dateStr.split('-');
+    
     document.getElementById('day-details-title').innerText = `${d}/${m}/${y}`;
+    
+    // Mostra festività e Santi
+    const dayInfo = getDayInfo(parseInt(d), parseInt(m), parseInt(y));
+    let subtitleHtml = dayInfo.santo;
+    if (dayInfo.festa) {
+        subtitleHtml += ` <br><span style="color:#ef4444; font-weight:bold;">${dayInfo.festa}</span>`;
+    }
+    document.getElementById('day-details-subtitle').innerHTML = subtitleHtml;
     
     const cont = document.getElementById('day-details-list');
     cont.innerHTML = '';
@@ -492,7 +572,6 @@ function openDayDetails(dateStr) {
             div.className = `preset-row`;
             div.style.borderLeft = entry.isPrivate ? '4px solid #ef4444' : (entry.type === 'shift' ? '4px solid #10b981' : '4px solid #f59e0b');
             
-            // Pulsante elimina per l'evento singolo (visibile solo se l'evento è proprio)
             let deleteBtnHtml = isMine ? `<button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; margin-left:0.5rem;"><span class="material-symbols-outlined">delete</span></button>` : '';
 
             div.innerHTML = `
@@ -508,14 +587,13 @@ function openDayDetails(dateStr) {
             cont.appendChild(div);
         });
 
-        // Event listener per eliminare un evento dal dettaglio
         document.querySelectorAll('.btn-del-entry').forEach(b => {
             b.addEventListener('click', async (e) => {
                 const entryId = e.currentTarget.dataset.id;
                 try {
                     await deleteDoc(doc(db, 'calendar_entries', entryId));
                 } catch (err) {
-                    console.error("Errore cancellazione:", err);
+                    alert("Errore cancellazione: " + err.message);
                 }
             });
         });
@@ -721,7 +799,7 @@ function bindModalEvents() {
             renderCalendar(); 
         } catch (e) {
             console.error(e);
-            alert("Errore durante l'assegnazione dei turni.");
+            alert("Errore salvataggio rapido: " + e.message);
         } finally {
             btn.disabled = false;
             btn.innerText = "Salva";
@@ -772,7 +850,7 @@ function bindModalEvents() {
             document.getElementById('add-private').checked = false;
         } catch (e) {
             console.error(e);
-            alert("Errore salvataggio.");
+            alert("Errore salvataggio: " + e.message);
         }
     });
 
@@ -793,7 +871,7 @@ function bindModalEvents() {
             document.getElementById('add-preset-form').classList.add('hidden');
         } catch (e) {
             console.error(e);
-            alert("Errore salvataggio preset.");
+            alert("Errore salvataggio preset: " + e.message);
         }
     });
 
@@ -830,7 +908,7 @@ function bindModalEvents() {
             document.getElementById('share-email').value = '';
         } catch (e) {
             console.error(e);
-            msgEl.innerText = "Errore durante l'invio.";
+            msgEl.innerText = "Errore durante l'invio: " + e.message;
         }
     });
 }
