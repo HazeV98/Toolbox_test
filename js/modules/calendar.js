@@ -104,26 +104,38 @@ function injectStyles() {
         .cal-nav button { background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; }
         .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
         .cal-day-header { text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--text-secondary); padding-bottom: 0.5rem; }
-        .cal-cell { min-height: 80px; background: rgba(150,150,150,0.05); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
+        .cal-cell { min-height: 80px; background: rgba(150,150,150,0.05); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; position:relative;}
         .cal-cell:hover { border-color: var(--accent-color); }
         .cal-cell.today { background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.3); }
         .cal-cell.other-month { opacity: 0.4; }
         .cal-cell.quick-selected { background-color: rgba(16, 185, 129, 0.2); border-color: #10b981; }
         .cal-date { font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; text-align: right; pointer-events: none; }
         
-        .entry-badge { font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-        .entry-shift { background-color: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-        .entry-event { background-color: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
-        .entry-private { border-left: 3px solid #ef4444; }
-        .owner-initial { font-weight: bold; font-size: 0.6rem; opacity: 0.7; }
-
+        .cal-dots-container { display: flex; justify-content: flex-end; gap: 3px; margin-top: auto; padding: 2px; flex-wrap: wrap; pointer-events: none;}
+        .cal-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot-green { background-color: #10b981; }
+        .dot-blue { background-color: #3b82f6; }
+        .dot-yellow { background-color: #f59e0b; }
+        
         .quick-mode-banner { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--surface-strong); border: 1px solid var(--accent-color); padding: 10px 15px; border-radius: 30px; display: flex; align-items: center; gap: 15px; box-shadow: var(--shadow-strong); z-index: 3000; width: 90%; max-width: 400px; justify-content: space-between; }
         
-        .filter-accordion { border: 1px solid var(--border-soft); border-radius: 8px; margin-bottom: 0.5rem; overflow: hidden; }
-        .filter-header { padding: 0.8rem; background: rgba(150,150,150,0.05); display: flex; justify-content: space-between; cursor: pointer; font-weight: bold;}
-        .filter-body { padding: 0.8rem; display: none; flex-direction: column; gap: 0.5rem; }
-        .filter-accordion.open .filter-body { display: flex; }
+        /* FILTRI E ACCORDION */
+        .filter-row { border-bottom: 1px solid var(--border-soft); margin-bottom: 0.5rem; }
+        .filter-header { padding: 0.8rem 0; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: bold;}
+        .filter-header .chevron { transition: transform 0.3s; color: var(--text-secondary); }
+        .filter-row.open .chevron { transform: rotate(-180deg); }
+        .filter-content { padding: 0.5rem 0 1rem 0; display: none; flex-direction: column; gap: 0.8rem; }
+        .filter-row.open .filter-content { display: flex; }
         
+        /* IOS SWITCH TOGGLE */
+        .ios-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .ios-switch input { opacity: 0; width: 0; height: 0; }
+        .ios-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(150,150,150,0.3); transition: .3s; border-radius: 24px; }
+        .ios-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .ios-slider { background-color: #10b981; }
+        input:checked + .ios-slider:before { transform: translateX(20px); }
+        .filter-item { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+
         .preset-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem; border-bottom: 1px solid var(--border-soft); background: rgba(150,150,150,0.03); border-radius: 8px; margin-bottom: 0.5rem;}
         
         .req-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem; background: rgba(150,150,150,0.05); border-radius: 8px; margin-bottom: 0.5rem; }
@@ -132,6 +144,10 @@ function injectStyles() {
         .menu-btn-container { position: relative; }
         .notification-badge { position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; font-size: 0.6rem; font-weight: bold; width: 16px; height: 16px; border-radius: 50%; display: flex; justify-content: center; align-items: center; }
         .hidden-badge { display: none !important; }
+
+        /* Scelta Aggiunta */
+        .choice-btn { display: flex; align-items: center; gap: 1rem; width: 100%; padding: 1rem; background: rgba(150,150,150,0.05); border: 1px solid var(--border-soft); border-radius: 8px; font-size: 1.1rem; color: var(--text-primary); cursor: pointer; margin-bottom: 0.5rem; transition: background 0.2s; }
+        .choice-btn:hover { background: rgba(150,150,150,0.1); }
     `;
     document.head.appendChild(style);
 }
@@ -146,11 +162,18 @@ function buildMainUI() {
                     <h2 id="cal-month-year" style="margin:0; font-size:1.2rem;">...</h2>
                     <button id="cal-next"><span class="material-symbols-outlined">chevron_right</span></button>
                 </div>
-                <div class="menu-btn-container">
-                    <button id="cal-menu-btn" class="icon-btn">
-                        <span class="material-symbols-outlined">more_vert</span>
+                <div style="display:flex; gap:0.2rem;">
+                    <!-- Tasto Filtro -->
+                    <button id="btn-open-filters" class="icon-btn">
+                        <span class="material-symbols-outlined">filter_list</span>
                     </button>
-                    <div id="cal-main-badge" class="notification-badge hidden-badge">!</div>
+                    <!-- Tasto Menu -->
+                    <div class="menu-btn-container">
+                        <button id="cal-menu-btn" class="icon-btn">
+                            <span class="material-symbols-outlined">more_vert</span>
+                        </button>
+                        <div id="cal-main-badge" class="notification-badge hidden-badge">!</div>
+                    </div>
                 </div>
             </div>
 
@@ -184,10 +207,18 @@ function buildModalsToBody() {
                         <div id="cal-req-badge" class="notification-badge hidden-badge" style="right:10px; top:10px;">!</div>
                     </button>
                     <button id="btn-open-presets" class="btn secondary outline" style="width:100%; margin-bottom:1rem;">Turni Predefiniti (Rapidi)</button>
-                    
-                    <h3>Filtri Visualizzazione</h3>
-                    <div id="cal-filters-container"></div>
                 </div>
+            </div>
+        </div>
+
+        <!-- MODALE FILTRI -->
+        <div id="cal-filters-modal" class="modal-overlay hidden" style="z-index: 2000;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Filtri Calendario</h2>
+                    <button id="btn-close-filters" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
+                </div>
+                <div id="cal-filters-container"></div>
             </div>
         </div>
 
@@ -210,32 +241,48 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE AGGIUNGI VOCE -->
-        <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2100;">
+        <!-- MODALE SCELTA AGGIUNTA -->
+        <div id="cal-add-choice-modal" class="modal-overlay hidden" style="z-index: 2100;">
+            <div class="modal-content" style="max-width:350px;">
+                <div class="modal-header">
+                    <h2>Cosa vuoi aggiungere?</h2>
+                    <button id="btn-close-choice" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
+                </div>
+                <button class="choice-btn" data-choice="shift">
+                    <span class="material-symbols-outlined" style="color:#10b981;">work</span> Turno di Lavoro
+                </button>
+                <button class="choice-btn" data-choice="event">
+                    <span class="material-symbols-outlined" style="color:#3b82f6;">event</span> Evento
+                </button>
+                <button class="choice-btn" data-choice="note">
+                    <span class="material-symbols-outlined" style="color:#f59e0b;">description</span> Nota
+                </button>
+            </div>
+        </div>
+
+        <!-- MODALE AGGIUNGI VOCE FINALE -->
+        <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2200;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 id="add-modal-title">Aggiungi</h2>
                     <button id="btn-close-add" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
                 </div>
-                <input type="hidden" id="add-date">
                 
-                <div style="display:flex; gap:1rem; margin-bottom:1rem;">
-                    <label style="flex:1; display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio" name="entry_type" value="shift" checked> Turno</label>
-                    <label style="flex:1; display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio" name="entry_type" value="event"> Evento</label>
-                </div>
+                <input type="hidden" id="add-date">
+                <input type="hidden" id="add-type">
 
                 <div class="input-group" style="margin-bottom: 0.8rem;">
-                    <input type="text" id="add-title" placeholder="Nome (es. Mattina, Visita medica)">
+                    <input type="text" id="add-title" placeholder="Nome o testo...">
                 </div>
 
-                <div style="display:flex; gap:0.5rem; margin-bottom: 0.8rem;">
+                <div id="add-time-container" style="display:flex; gap:0.5rem; margin-bottom: 0.8rem;">
                     <div style="flex:1;">
                         <label style="font-size:0.8rem;">Inizio</label>
-                        <input type="time" id="add-start" class="input-select" style="width:100%;" required>
+                        <input type="time" id="add-start" class="input-select" style="width:100%;">
                     </div>
-                    <div style="flex:1;">
-                        <label style="font-size:0.8rem;">Fine <span id="end-optional" style="display:none;">(opz.)</span></label>
-                        <input type="time" id="add-end" class="input-select" style="width:100%;" required>
+                    <div style="flex:1;" id="end-time-wrapper">
+                        <label style="font-size:0.8rem;">Fine</label>
+                        <input type="time" id="add-end" class="input-select" style="width:100%;">
                     </div>
                 </div>
 
@@ -286,7 +333,7 @@ function buildModalsToBody() {
                     <h2>Condividi Calendario</h2>
                     <button id="btn-close-share" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
                 </div>
-                <p style="font-size:0.85rem; margin-bottom:1rem;">Inserisci l'email dell'utente. Riceverà una richiesta.</p>
+                <p style="font-size:0.85rem; margin-bottom:1rem;">Inserisci l'email dell'utente per condividere reciprocamente i calendari.</p>
                 <div class="input-group" style="margin-bottom: 1rem;">
                     <input type="email" id="share-email" placeholder="Email utente" style="margin:0;">
                 </div>
@@ -348,16 +395,17 @@ async function checkUserProfile() {
 function initDataListeners() {
     const uid = auth.currentUser.uid;
     
-    if (!filters[uid]) filters[uid] = { events: true, shifts: true };
+    if (!filters[uid]) filters[uid] = { events: true, shifts: true, notes: true };
     sharedUsersData[uid] = { name: myProfile.name, email: auth.currentUser.email };
 
+    // 1. Ascolta profilo utente
     onSnapshot(doc(db, 'users', uid), async (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
             myProfile.sharedWith = data.sharedWith || [];
             
             for (let friendUid of myProfile.sharedWith) {
-                if (!filters[friendUid]) filters[friendUid] = { events: true, shifts: true };
+                if (!filters[friendUid]) filters[friendUid] = { events: true, shifts: true, notes: true };
                 if (!sharedUsersData[friendUid]) {
                     const friendSnap = await getDoc(doc(db, 'users', friendUid));
                     if (friendSnap.exists()) {
@@ -372,18 +420,16 @@ function initDataListeners() {
             renderFilters();
             renderCalendar();
         }
-    }, (error) => {
-        console.error("Errore lettura utente:", error);
     });
 
+    // 2. Ascolta Turni Rapidi
     onSnapshot(query(collection(db, 'calendar_presets'), where('ownerUid', '==', uid)), (snap) => {
         presets = [];
         snap.forEach(d => presets.push({id: d.id, ...d.data()}));
         renderPresets();
-    }, (error) => {
-        console.error("Errore lettura preset:", error);
     });
 
+    // 3. Ascolta Richieste IN ENTRATA (Pending)
     onSnapshot(query(collection(db, 'calendar_requests'), where('toEmail', '==', auth.currentUser.email), where('status', '==', 'pending')), (snap) => {
         pendingRequests = [];
         snap.forEach(d => pendingRequests.push({id: d.id, ...d.data()}));
@@ -400,11 +446,24 @@ function initDataListeners() {
             badge2.classList.add('hidden-badge');
         }
         renderRequests();
-    }, (error) => {
-        console.error("Errore lettura richieste:", error);
     });
 
-    // LISTENER PRINCIPALE EVENTI
+    // 4. FIX CONDIVISIONE: Ascolta Richieste IN USCITA (Accettate dall'altro)
+    onSnapshot(query(collection(db, 'calendar_requests'), where('fromUid', '==', uid), where('status', '==', 'accepted')), (snap) => {
+        snap.forEach(async (d) => {
+            const reqData = d.data();
+            if (reqData.acceptedByUid) {
+                // Aggiunge l'altro utente alla propria lista
+                await updateDoc(doc(db, 'users', uid), {
+                    sharedWith: arrayUnion(reqData.acceptedByUid)
+                });
+                // Elimina la richiesta per pulire il database
+                await deleteDoc(doc(db, 'calendar_requests', d.id));
+            }
+        });
+    });
+
+    // 5. Ascolta Eventi e Turni
     onSnapshot(collection(db, 'calendar_entries'), (snap) => {
         entries = [];
         snap.forEach(d => {
@@ -424,13 +483,10 @@ function initDataListeners() {
         }
         
         renderCalendar();
-    }, (error) => {
-        console.error("ERRORE PERMESSI CALENDARIO:", error);
-        alert("Errore caricamento calendario: permessi Firestore negati. Controlla di aver aggiornato le regole.");
     });
 }
 
-// --- RENDERING ---
+// --- RENDERING CALENDARIO CON PUNTINI ---
 function renderCalendar() {
     const mYearLabel = document.getElementById('cal-month-year');
     if (!mYearLabel) return; 
@@ -475,28 +531,25 @@ function renderCalendar() {
         const dayInfo = getDayInfo(i, month + 1, year);
         let holiMarker = dayInfo.festa ? `<span style="color:#ef4444; font-size:1.2rem; line-height:0.5; vertical-align: middle;">•</span>` : '';
 
-        cell.innerHTML = `<div class="cal-date">${holiMarker} ${i}</div>`;
-        
+        // Troviamo se ci sono turni, eventi o note per i puntini colorati
         const dayEntries = entries.filter(e => e.date === dateStr);
-        dayEntries.sort((a,b) => a.startTime.localeCompare(b.startTime));
-
+        let hasShift = false, hasEvent = false, hasNote = false;
+        
         dayEntries.forEach(entry => {
             const userFilter = filters[entry.ownerUid];
             if (!userFilter) return;
-            if (entry.type === 'shift' && !userFilter.shifts) return;
-            if (entry.type === 'event' && !userFilter.events) return;
-
-            const badge = document.createElement('div');
-            badge.className = `entry-badge ${entry.type === 'shift' ? 'entry-shift' : 'entry-event'} ${entry.isPrivate ? 'entry-private' : ''}`;
-            
-            let initial = '';
-            if (entry.ownerUid !== auth.currentUser.uid && sharedUsersData[entry.ownerUid]) {
-                initial = `<span class="owner-initial">${sharedUsersData[entry.ownerUid].name.charAt(0).toUpperCase()}</span>`;
-            }
-
-            badge.innerHTML = `<span>${entry.startTime} ${entry.title}</span> ${initial}`;
-            cell.appendChild(badge);
+            if (entry.type === 'shift' && userFilter.shifts) hasShift = true;
+            if (entry.type === 'event' && userFilter.events) hasEvent = true;
+            if (entry.type === 'note' && userFilter.notes) hasNote = true;
         });
+
+        let dotsHtml = '<div class="cal-dots-container">';
+        if (hasShift) dotsHtml += '<div class="cal-dot dot-green"></div>';
+        if (hasEvent) dotsHtml += '<div class="cal-dot dot-blue"></div>';
+        if (hasNote) dotsHtml += '<div class="cal-dot dot-yellow"></div>';
+        dotsHtml += '</div>';
+
+        cell.innerHTML = `<div class="cal-date">${holiMarker} ${i}</div> ${dotsHtml}`;
 
         cell.addEventListener('click', () => handleDayClick(dateStr, cell));
         grid.appendChild(cell);
@@ -542,53 +595,75 @@ function openDayDetails(dateStr) {
     cont.innerHTML = '';
     
     const dayEntries = entries.filter(e => e.date === dateStr);
-    dayEntries.sort((a,b) => a.startTime.localeCompare(b.startTime));
     
-    if (dayEntries.length === 0) {
-        cont.innerHTML = '<p style="text-align:center; color:var(--text-secondary); margin-top:1rem;">Nessun evento in questa data.</p>';
-    } else {
-        dayEntries.forEach(entry => {
-            const userFilter = filters[entry.ownerUid];
-            if (!userFilter) return;
-            if (entry.type === 'shift' && !userFilter.shifts) return;
-            if (entry.type === 'event' && !userFilter.events) return;
+    // Ordina: Eventi e Note senza ora in alto, Turni in ordine di ora
+    dayEntries.sort((a,b) => {
+        if (!a.startTime) return -1;
+        if (!b.startTime) return 1;
+        return a.startTime.localeCompare(b.startTime);
+    });
+    
+    // Mostriamo gli elementi filtrati
+    let shownCount = 0;
+    
+    dayEntries.forEach(entry => {
+        const userFilter = filters[entry.ownerUid];
+        if (!userFilter) return;
+        if (entry.type === 'shift' && !userFilter.shifts) return;
+        if (entry.type === 'event' && !userFilter.events) return;
+        if (entry.type === 'note' && !userFilter.notes) return;
+        
+        shownCount++;
+        const isMine = entry.ownerUid === auth.currentUser.uid;
+        let initial = '';
+        let ownerName = 'Mio';
+        
+        if (!isMine && sharedUsersData[entry.ownerUid]) {
+            ownerName = sharedUsersData[entry.ownerUid].name;
+            initial = `<span style="font-size:0.7rem; color:var(--text-secondary);">(${ownerName})</span>`;
+        }
 
-            const isMine = entry.ownerUid === auth.currentUser.uid;
-            let initial = '';
-            let ownerName = 'Mio';
-            
-            if (!isMine && sharedUsersData[entry.ownerUid]) {
-                ownerName = sharedUsersData[entry.ownerUid].name;
-                initial = `<span style="font-size:0.7rem; color:var(--text-secondary);">(${ownerName})</span>`;
-            }
+        const div = document.createElement('div');
+        div.className = `preset-row`;
+        
+        let colorTheme = '#10b981'; // Green per shift
+        let iconHtml = 'schedule';
+        let timeText = `${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}`;
+        
+        if (entry.type === 'event') {
+            colorTheme = '#3b82f6'; // Blu
+        } else if (entry.type === 'note') {
+            colorTheme = '#f59e0b'; // Giallo
+            iconHtml = 'description';
+            timeText = 'Nota';
+        }
+        
+        if (entry.isPrivate) colorTheme = '#ef4444'; // Rosso se privato
 
-            const div = document.createElement('div');
-            div.className = `preset-row`;
-            div.style.borderLeft = entry.isPrivate ? '4px solid #ef4444' : (entry.type === 'shift' ? '4px solid #10b981' : '4px solid #f59e0b');
-            
-            let deleteBtnHtml = isMine ? `<button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; margin-left:0.5rem;"><span class="material-symbols-outlined">delete</span></button>` : '';
+        div.style.borderLeft = `4px solid ${colorTheme}`;
+        
+        let deleteBtnHtml = isMine ? `<button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; margin-left:0.5rem;"><span class="material-symbols-outlined">delete</span></button>` : '';
 
-            div.innerHTML = `
-                <div style="flex:1;">
-                    <div style="font-weight:bold; margin-bottom:0.2rem;">${entry.title} ${initial}</div>
-                    <div style="font-size:0.8rem; color:var(--text-secondary);">
-                        <span class="material-symbols-outlined" style="font-size:0.9rem; vertical-align:middle;">schedule</span>
-                        ${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}
-                    </div>
+        div.innerHTML = `
+            <div style="flex:1;">
+                <div style="font-weight:bold; margin-bottom:0.2rem;">${entry.title} ${initial}</div>
+                <div style="font-size:0.8rem; color:var(--text-secondary);">
+                    <span class="material-symbols-outlined" style="font-size:0.9rem; vertical-align:middle;">${iconHtml}</span>
+                    ${timeText}
                 </div>
-                ${deleteBtnHtml}
-            `;
-            cont.appendChild(div);
-        });
-
+            </div>
+            ${deleteBtnHtml}
+        `;
+        cont.appendChild(div);
+    });
+    
+    if (shownCount === 0) {
+        cont.innerHTML = '<p style="text-align:center; color:var(--text-secondary); margin-top:1rem;">Nessun elemento da mostrare.</p>';
+    } else {
         document.querySelectorAll('.btn-del-entry').forEach(b => {
             b.addEventListener('click', async (e) => {
                 const entryId = e.currentTarget.dataset.id;
-                try {
-                    await deleteDoc(doc(db, 'calendar_entries', entryId));
-                } catch (err) {
-                    alert("Errore cancellazione: " + err.message);
-                }
+                try { await deleteDoc(doc(db, 'calendar_entries', entryId)); } catch (err) {}
             });
         });
     }
@@ -596,6 +671,7 @@ function openDayDetails(dateStr) {
     document.getElementById('cal-day-details-modal').classList.remove('hidden');
 }
 
+// --- FILTRI CON INTERFACCIA TIPO IOS ---
 function renderFilters() {
     const cont = document.getElementById('cal-filters-container');
     if(!cont) return;
@@ -605,40 +681,55 @@ function renderFilters() {
     
     uids.forEach(uid => {
         if(!sharedUsersData[uid] || !filters[uid]) return;
-        const name = uid === auth.currentUser.uid ? "I miei" : sharedUsersData[uid].name;
+        const name = uid === auth.currentUser.uid ? "Le mie Voci" : sharedUsersData[uid].name;
         const state = filters[uid];
         
-        const acc = document.createElement('div');
-        acc.className = 'filter-accordion';
-        acc.innerHTML = `
+        const row = document.createElement('div');
+        row.className = 'filter-row';
+        row.innerHTML = `
             <div class="filter-header">
                 <span>${name}</span>
-                <span class="material-symbols-outlined">expand_more</span>
+                <span class="material-symbols-outlined chevron">expand_more</span>
             </div>
-            <div class="filter-body">
-                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                    <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="events" ${state.events ? 'checked' : ''}> Eventi
-                </label>
-                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                    <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="shifts" ${state.shifts ? 'checked' : ''}> Turni
-                </label>
+            <div class="filter-content">
+                <div class="filter-item">
+                    <span>Lavoro (Turni)</span>
+                    <label class="ios-switch">
+                        <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="shifts" ${state.shifts ? 'checked' : ''}>
+                        <span class="ios-slider"></span>
+                    </label>
+                </div>
+                <div class="filter-item">
+                    <span>Eventi</span>
+                    <label class="ios-switch">
+                        <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="events" ${state.events ? 'checked' : ''}>
+                        <span class="ios-slider"></span>
+                    </label>
+                </div>
+                <div class="filter-item">
+                    <span>Note</span>
+                    <label class="ios-switch">
+                        <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="notes" ${state.notes ? 'checked' : ''}>
+                        <span class="ios-slider"></span>
+                    </label>
+                </div>
             </div>
         `;
         
-        acc.querySelector('.filter-header').addEventListener('click', () => {
-            acc.classList.toggle('open');
+        row.querySelector('.filter-header').addEventListener('click', () => {
+            row.classList.toggle('open');
         });
 
-        acc.querySelectorAll('.cb-filter').forEach(cb => {
+        row.querySelectorAll('.cb-filter').forEach(cb => {
             cb.addEventListener('change', (e) => {
                 const tuid = e.target.dataset.uid;
                 const ttype = e.target.dataset.type;
                 filters[tuid][ttype] = e.target.checked;
-                renderCalendar();
+                renderCalendar(); // Aggiorna i pallini
             });
         });
 
-        cont.appendChild(acc);
+        cont.appendChild(row);
     });
 }
 
@@ -661,11 +752,7 @@ function renderPresets() {
 
     document.querySelectorAll('.btn-del-preset').forEach(b => {
         b.addEventListener('click', async (e) => {
-            try {
-                await deleteDoc(doc(db, 'calendar_presets', e.currentTarget.dataset.id));
-            } catch (err) {
-                console.error("Errore cancellazione preset:", err);
-            }
+            try { await deleteDoc(doc(db, 'calendar_presets', e.currentTarget.dataset.id)); } catch (err) {}
         });
     });
 
@@ -720,15 +807,18 @@ function renderRequests() {
             try {
                 if (action === 'accept') {
                     const fromUid = btn.dataset.uid;
+                    // L'utente accetta e aggiunge il mittente
                     await updateDoc(doc(db, 'users', auth.currentUser.uid), {
                         sharedWith: arrayUnion(fromUid)
                     });
-                    await updateDoc(doc(db, 'users', fromUid), {
-                        sharedWith: arrayUnion(auth.currentUser.uid)
+                    // Aggiorna lo status, così il telefono del mittente capisce e completa il loop
+                    await updateDoc(doc(db, 'calendar_requests', reqId), { 
+                        status: 'accepted',
+                        acceptedByUid: auth.currentUser.uid
                     });
-                    await updateDoc(doc(db, 'calendar_requests', reqId), { status: 'accepted' });
                 } else {
-                    await updateDoc(doc(db, 'calendar_requests', reqId), { status: 'rejected' });
+                    // Rifiutata, eliminiamo direttamente
+                    await deleteDoc(doc(db, 'calendar_requests', reqId));
                 }
             } catch (err) {
                 console.error("Errore risposta richiesta:", err);
@@ -742,16 +832,45 @@ function bindCalendarEvents() {
     document.getElementById('cal-prev').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); });
     document.getElementById('cal-next').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); });
     document.getElementById('cal-menu-btn').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.remove('hidden'));
+    document.getElementById('btn-open-filters').addEventListener('click', () => document.getElementById('cal-filters-modal').classList.remove('hidden'));
 }
 
 // --- EVENTI MODALI ---
 function bindModalEvents() {
     document.getElementById('btn-close-menu').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.add('hidden'));
+    document.getElementById('btn-close-filters').addEventListener('click', () => document.getElementById('cal-filters-modal').classList.add('hidden'));
     document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('cal-add-modal').classList.add('hidden'));
     document.getElementById('btn-close-day-details').addEventListener('click', () => document.getElementById('cal-day-details-modal').classList.add('hidden'));
+    document.getElementById('btn-close-choice').addEventListener('click', () => document.getElementById('cal-add-choice-modal').classList.add('hidden'));
     
+    // Apre la scelta (Turno/Evento/Nota) dal Dettaglio del Giorno
     document.getElementById('btn-add-from-day').addEventListener('click', () => {
-        document.getElementById('cal-add-modal').classList.remove('hidden');
+        document.getElementById('cal-add-choice-modal').classList.remove('hidden');
+    });
+
+    // Azioni della scelta 
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const choice = e.currentTarget.dataset.choice;
+            document.getElementById('add-type').value = choice;
+            document.getElementById('cal-add-choice-modal').classList.add('hidden');
+            
+            const timeContainer = document.getElementById('add-time-container');
+            const addTitle = document.getElementById('add-title');
+            
+            if (choice === 'note') {
+                document.getElementById('add-modal-title').innerText = "Aggiungi Nota";
+                addTitle.placeholder = "Testo della nota...";
+                timeContainer.style.display = 'none'; // Nascondi tempi
+            } else {
+                document.getElementById('add-modal-title').innerText = choice === 'shift' ? "Aggiungi Turno" : "Aggiungi Evento";
+                addTitle.placeholder = "Nome (es. Mattina, Visita)";
+                timeContainer.style.display = 'flex'; // Mostra tempi
+                document.getElementById('end-time-wrapper').style.display = choice === 'shift' ? 'block' : 'block'; // per layout
+            }
+            
+            document.getElementById('cal-add-modal').classList.remove('hidden');
+        });
     });
 
     document.getElementById('btn-open-share').addEventListener('click', () => {
@@ -801,7 +920,7 @@ function bindModalEvents() {
             renderCalendar(); 
         } catch (e) {
             console.error(e);
-            alert("Errore salvataggio rapido. Controlla le regole Firestore.");
+            alert("Errore salvataggio rapido.");
         } finally {
             btn.disabled = false;
             btn.innerText = "Salva";
@@ -812,37 +931,24 @@ function bindModalEvents() {
         document.getElementById('add-preset-form').classList.toggle('hidden');
     });
 
-    document.querySelectorAll('input[name="entry_type"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            const endInp = document.getElementById('add-end');
-            const endOpt = document.getElementById('end-optional');
-            if (e.target.value === 'event') {
-                endInp.required = false;
-                endOpt.style.display = 'inline';
-            } else {
-                endInp.required = true;
-                endOpt.style.display = 'none';
-            }
-        });
-    });
-
     document.getElementById('btn-save-entry').addEventListener('click', async () => {
-        const type = document.querySelector('input[name="entry_type"]:checked').value;
+        const type = document.getElementById('add-type').value;
         let title = document.getElementById('add-title').value.trim();
         const start = document.getElementById('add-start').value;
         const end = document.getElementById('add-end').value;
         const date = document.getElementById('add-date').value;
         const isPrivate = document.getElementById('add-private').checked;
 
-        if (type === 'shift' && !title) {
-            title = 'Lavoro';
-        }
-
-        if (!title || !start || (type==='shift' && !end)) return alert("Compila i campi obbligatori (Orario inizio e fine per i turni).");
+        if (type === 'shift' && !title) title = 'Lavoro';
+        if (type === 'note' && !title) return alert("Inserisci il testo della nota.");
+        if (type !== 'note' && (!start || (type==='shift' && !end))) return alert("Compila orario di inizio e fine.");
 
         try {
             await addDoc(collection(db, 'calendar_entries'), {
-                type, title, startTime: start, endTime: end || '', date, isPrivate,
+                type, title, 
+                startTime: type === 'note' ? '' : start, 
+                endTime: type === 'note' ? '' : end, 
+                date, isPrivate,
                 ownerUid: auth.currentUser.uid
             });
             document.getElementById('cal-add-modal').classList.add('hidden');
@@ -852,7 +958,6 @@ function bindModalEvents() {
             document.getElementById('add-private').checked = false;
         } catch (e) {
             console.error(e);
-            alert("Errore salvataggio evento. Controlla le regole Firestore.");
         }
     });
 
@@ -873,7 +978,6 @@ function bindModalEvents() {
             document.getElementById('add-preset-form').classList.add('hidden');
         } catch (e) {
             console.error(e);
-            alert("Errore salvataggio preset. Controlla le regole Firestore.");
         }
     });
 
