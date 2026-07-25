@@ -11,9 +11,10 @@ let presets = [];
 let sharedUsersData = {}; 
 let filters = {}; 
 let quickModePreset = null; 
+let quickSelectedDates = new Set(); // Gestisce la selezione multipla dei giorni
 let pendingRequests = [];
 let myProfile = { name: '', sharedWith: [] };
-let isModuleInitialized = false; // Evita di duplicare le modali nel body
+let isModuleInitialized = false; 
 
 export async function init(container) {
     containerEl = container;
@@ -26,14 +27,13 @@ export async function init(container) {
     injectStyles();
     buildMainUI();
     
-    // Costruiamo e bindiamo le modali solo la prima volta che si apre il modulo
     if (!isModuleInitialized) {
         buildModalsToBody();
         bindModalEvents();
         isModuleInitialized = true;
     }
     
-    bindCalendarEvents(); // Questi si legano agli elementi appena ricreati in buildMainUI
+    bindCalendarEvents(); 
     
     await checkUserProfile();
 }
@@ -49,19 +49,20 @@ function injectStyles() {
         .cal-nav button { background: none; border: none; color: var(--text-primary); font-size: 1.5rem; cursor: pointer; }
         .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
         .cal-day-header { text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--text-secondary); padding-bottom: 0.5rem; }
-        .cal-cell { min-height: 80px; background: rgba(150,150,150,0.05); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; cursor: pointer; border: 1px solid transparent; transition: border 0.2s; }
+        .cal-cell { min-height: 80px; background: rgba(150,150,150,0.05); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
         .cal-cell:hover { border-color: var(--accent-color); }
         .cal-cell.today { background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.3); }
         .cal-cell.other-month { opacity: 0.4; }
-        .cal-date { font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; text-align: right; }
+        .cal-cell.quick-selected { background-color: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+        .cal-date { font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; text-align: right; pointer-events: none; }
         
-        .entry-badge { font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center;}
+        .entry-badge { font-size: 0.7rem; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
         .entry-shift { background-color: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
         .entry-event { background-color: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
         .entry-private { border-left: 3px solid #ef4444; }
         .owner-initial { font-weight: bold; font-size: 0.6rem; opacity: 0.7; }
 
-        .quick-mode-banner { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent-color); color: white; padding: 10px 20px; border-radius: 30px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-strong); z-index: 3000; }
+        .quick-mode-banner { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--surface-strong); border: 1px solid var(--accent-color); padding: 10px 15px; border-radius: 30px; display: flex; align-items: center; gap: 15px; box-shadow: var(--shadow-strong); z-index: 3000; width: 90%; max-width: 400px; justify-content: space-between; }
         
         .filter-accordion { border: 1px solid var(--border-soft); border-radius: 8px; margin-bottom: 0.5rem; overflow: hidden; }
         .filter-header { padding: 0.8rem; background: rgba(150,150,150,0.05); display: flex; justify-content: space-between; cursor: pointer; font-weight: bold;}
@@ -108,7 +109,7 @@ function buildMainUI() {
     `;
 }
 
-// --- COSTRUZIONE MODALI A LIVELLO DEL BODY (Risolve il problema della sfocatura tagliata) ---
+// --- COSTRUZIONE MODALI A LIVELLO DEL BODY ---
 function buildModalsToBody() {
     const wrapper = document.createElement('div');
     wrapper.id = 'calendar-modals-wrapper';
@@ -145,8 +146,24 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE AGGIUNGI VOCE -->
-        <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2000;">
+        <!-- MODALE DETTAGLI DEL GIORNO -->
+        <div id="cal-day-details-modal" class="modal-overlay hidden" style="z-index: 2000;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="day-details-title">Eventi</h2>
+                    <div style="display:flex; gap: 0.5rem;">
+                        <button id="btn-add-from-day" class="icon-btn" style="color:var(--accent-color); border-color:var(--accent-color);"><span class="material-symbols-outlined">add</span></button>
+                        <button id="btn-close-day-details" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
+                    </div>
+                </div>
+                <div id="day-details-list" style="display:flex; flex-direction:column; gap:0.5rem; max-height: 60vh; overflow-y: auto;">
+                    <!-- Gli eventi verranno caricati qui -->
+                </div>
+            </div>
+        </div>
+
+        <!-- MODALE AGGIUNGI VOCE (Si sovrappone al dettaglio giorno) -->
+        <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2100;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 id="add-modal-title">Aggiungi</h2>
@@ -160,7 +177,6 @@ function buildModalsToBody() {
                 </div>
 
                 <div class="input-group" style="margin-bottom: 0.8rem;">
-                    <!-- Tolto il required per poter inserire automaticamente "Lavoro" se lasciato vuoto -->
                     <input type="text" id="add-title" placeholder="Nome (es. Mattina, Visita medica)">
                 </div>
 
@@ -184,7 +200,7 @@ function buildModalsToBody() {
             </div>
         </div>
 
-        <!-- MODALE PRESET / QUICK MODE (Rinnovata UI) -->
+        <!-- MODALE PRESET / QUICK MODE -->
         <div id="cal-presets-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
@@ -247,8 +263,14 @@ function buildModalsToBody() {
 
         <!-- BANNER QUICK MODE -->
         <div id="quick-mode-banner" class="quick-mode-banner hidden">
-            <span>Clicca sui giorni per inserire: <strong id="quick-mode-name"></strong></span>
-            <button id="btn-exit-quick" class="icon-btn" style="color:white; border-color:white;"><span class="material-symbols-outlined">close</span></button>
+            <div style="flex:1; display:flex; flex-direction:column;">
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">Turno selezionato:</span>
+                <strong id="quick-mode-name" style="color: var(--accent-color);"></strong>
+            </div>
+            <div style="display:flex; gap: 0.5rem; align-items:center;">
+                <button id="btn-apply-quick" class="btn primary" style="display:none; padding: 0.5rem 1rem;">Salva</button>
+                <button id="btn-exit-quick" class="icon-btn" style="border-color: var(--border-soft);"><span class="material-symbols-outlined">close</span></button>
+            </div>
         </div>
     `;
     
@@ -340,13 +362,19 @@ function initDataListeners() {
                 entries.push({id: d.id, ...data});
             }
         });
+        
+        // Se il modale dettaglio è aperto, lo ricarichiamo live
+        const addDateInput = document.getElementById('add-date').value;
+        if (!document.getElementById('cal-day-details-modal').classList.contains('hidden') && addDateInput) {
+            openDayDetails(addDateInput);
+        }
+        
         renderCalendar();
     });
 }
 
 // --- RENDERING ---
 function renderCalendar() {
-    // Evita crash se chiudi il modulo prima che i dati siano scaricati
     const mYearLabel = document.getElementById('cal-month-year');
     if (!mYearLabel) return; 
 
@@ -383,6 +411,11 @@ function renderCalendar() {
         const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
         cell.dataset.date = dateStr;
         
+        // Mantieni la selezione multipla attiva durante i re-render (es. cambio mese)
+        if (quickModePreset && quickSelectedDates.has(dateStr)) {
+            cell.classList.add('quick-selected');
+        }
+        
         cell.innerHTML = `<div class="cal-date">${i}</div>`;
         
         const dayEntries = entries.filter(e => e.date === dateStr);
@@ -406,36 +439,82 @@ function renderCalendar() {
             cell.appendChild(badge);
         });
 
-        cell.addEventListener('click', () => handleDayClick(dateStr));
+        cell.addEventListener('click', () => handleDayClick(dateStr, cell));
         grid.appendChild(cell);
     }
 }
 
-async function handleDayClick(dateStr) {
+function handleDayClick(dateStr, cellElement) {
     if (quickModePreset) {
-        try {
-            await addDoc(collection(db, 'calendar_entries'), {
-                type: 'shift',
-                title: quickModePreset.name,
-                startTime: quickModePreset.startTime,
-                endTime: quickModePreset.endTime,
-                date: dateStr,
-                ownerUid: auth.currentUser.uid,
-                isPrivate: false 
-            });
-            const cell = document.querySelector(`[data-date="${dateStr}"]`);
-            if(cell) {
-                cell.style.backgroundColor = "rgba(16, 185, 129, 0.4)";
-                setTimeout(() => cell.style.backgroundColor = "", 300);
-            }
-        } catch (e) {
-            console.error(e);
+        // Logica Selezione Multipla
+        if (quickSelectedDates.has(dateStr)) {
+            quickSelectedDates.delete(dateStr);
+            cellElement.classList.remove('quick-selected');
+        } else {
+            quickSelectedDates.add(dateStr);
+            cellElement.classList.add('quick-selected');
+        }
+        
+        const btnApply = document.getElementById('btn-apply-quick');
+        if (quickSelectedDates.size > 0) {
+            btnApply.style.display = 'block';
+            btnApply.innerText = `Salva (${quickSelectedDates.size})`;
+        } else {
+            btnApply.style.display = 'none';
         }
     } else {
-        document.getElementById('add-date').value = dateStr;
-        document.getElementById('add-modal-title').innerText = `Aggiungi al ${dateStr.split('-').reverse().join('/')}`;
-        document.getElementById('cal-add-modal').classList.remove('hidden');
+        // Apre i dettagli del giorno
+        openDayDetails(dateStr);
     }
+}
+
+function openDayDetails(dateStr) {
+    document.getElementById('add-date').value = dateStr;
+    const [y, m, d] = dateStr.split('-');
+    document.getElementById('day-details-title').innerText = `${d}/${m}/${y}`;
+    
+    const cont = document.getElementById('day-details-list');
+    cont.innerHTML = '';
+    
+    const dayEntries = entries.filter(e => e.date === dateStr);
+    dayEntries.sort((a,b) => a.startTime.localeCompare(b.startTime));
+    
+    if (dayEntries.length === 0) {
+        cont.innerHTML = '<p style="text-align:center; color:var(--text-secondary); margin-top:1rem;">Nessun evento in questa data.</p>';
+    } else {
+        dayEntries.forEach(entry => {
+            const userFilter = filters[entry.ownerUid];
+            if (!userFilter) return;
+            if (entry.type === 'shift' && !userFilter.shifts) return;
+            if (entry.type === 'event' && !userFilter.events) return;
+
+            const isMine = entry.ownerUid === auth.currentUser.uid;
+            let initial = '';
+            let ownerName = 'Mio';
+            
+            if (!isMine && sharedUsersData[entry.ownerUid]) {
+                ownerName = sharedUsersData[entry.ownerUid].name;
+                initial = `<span style="font-size:0.7rem; color:var(--text-secondary);">(${ownerName})</span>`;
+            }
+
+            const div = document.createElement('div');
+            div.className = `preset-row`;
+            div.style.borderLeft = entry.isPrivate ? '4px solid #ef4444' : (entry.type === 'shift' ? '4px solid #10b981' : '4px solid #f59e0b');
+            
+            div.innerHTML = `
+                <div style="flex:1;">
+                    <div style="font-weight:bold; margin-bottom:0.2rem;">${entry.title} ${initial}</div>
+                    <div style="font-size:0.8rem; color:var(--text-secondary);">
+                        <span class="material-symbols-outlined" style="font-size:0.9rem; vertical-align:middle;">schedule</span>
+                        ${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}
+                    </div>
+                </div>
+            `;
+            cont.appendChild(div);
+        });
+    }
+    
+    document.getElementById('cal-day-details-modal').classList.remove('hidden');
 }
 
 function renderFilters() {
@@ -511,12 +590,17 @@ function renderPresets() {
         b.addEventListener('click', (e) => {
             const preset = presets.find(x => x.id === e.currentTarget.dataset.id);
             quickModePreset = preset;
+            quickSelectedDates.clear(); // Reset selezioni precedenti
+            
             document.getElementById('cal-presets-modal').classList.add('hidden');
             document.getElementById('cal-menu-modal').classList.add('hidden');
             
             const banner = document.getElementById('quick-mode-banner');
             document.getElementById('quick-mode-name').innerText = preset.name;
+            document.getElementById('btn-apply-quick').style.display = 'none'; // Nascondi tasto salva finché non selezioni
             banner.classList.remove('hidden');
+            
+            renderCalendar(); // Rimuove eventuali highlight vecchi
         });
     });
 }
@@ -566,19 +650,25 @@ function renderRequests() {
     });
 }
 
-// --- EVENTI CALENDARIO BASE (Ricreati ad ogni apertura) ---
+// --- EVENTI CALENDARIO BASE ---
 function bindCalendarEvents() {
     document.getElementById('cal-prev').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); });
     document.getElementById('cal-next').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); });
     document.getElementById('cal-menu-btn').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.remove('hidden'));
 }
 
-// --- EVENTI MODALI (Gestiti una sola volta nel body) ---
+// --- EVENTI MODALI ---
 function bindModalEvents() {
     // Chiusura Modali
     document.getElementById('btn-close-menu').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.add('hidden'));
     document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('cal-add-modal').classList.add('hidden'));
+    document.getElementById('btn-close-day-details').addEventListener('click', () => document.getElementById('cal-day-details-modal').classList.add('hidden'));
     
+    // Tasto '+' dentro i Dettagli del Giorno
+    document.getElementById('btn-add-from-day').addEventListener('click', () => {
+        document.getElementById('cal-add-modal').classList.remove('hidden');
+    });
+
     document.getElementById('btn-open-share').addEventListener('click', () => {
         document.getElementById('cal-share-modal').classList.remove('hidden');
         renderSharedWithList();
@@ -594,15 +684,54 @@ function bindModalEvents() {
     // Uscita Quick Mode
     document.getElementById('btn-exit-quick').addEventListener('click', () => {
         quickModePreset = null;
+        quickSelectedDates.clear();
         document.getElementById('quick-mode-banner').classList.add('hidden');
+        renderCalendar(); // Toglie il verde dai giorni
     });
 
-    // Toggle Form "Aggiungi Turno"
+    // Applica Quick Mode (Salva Multiplo)
+    document.getElementById('btn-apply-quick').addEventListener('click', async () => {
+        if (quickSelectedDates.size === 0 || !quickModePreset) return;
+        
+        const btn = document.getElementById('btn-apply-quick');
+        btn.disabled = true;
+        btn.innerText = "Salvataggio...";
+        
+        try {
+            const promises = [];
+            for (let dateStr of quickSelectedDates) {
+                promises.push(addDoc(collection(db, 'calendar_entries'), {
+                    type: 'shift',
+                    title: quickModePreset.name,
+                    startTime: quickModePreset.startTime,
+                    endTime: quickModePreset.endTime,
+                    date: dateStr,
+                    ownerUid: auth.currentUser.uid,
+                    isPrivate: false 
+                }));
+            }
+            await Promise.all(promises);
+            
+            // Reset dopo aver salvato
+            quickModePreset = null;
+            quickSelectedDates.clear();
+            document.getElementById('quick-mode-banner').classList.add('hidden');
+            renderCalendar(); // Aggiorna UI rimuovendo selezioni
+        } catch (e) {
+            console.error(e);
+            alert("Errore durante l'assegnazione dei turni.");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Salva";
+        }
+    });
+
+    // Toggle Form "Aggiungi Turno" (Preset)
     document.getElementById('btn-show-add-preset').addEventListener('click', () => {
         document.getElementById('add-preset-form').classList.toggle('hidden');
     });
 
-    // Toggle tipo evento in Aggiungi Calendario
+    // Toggle tipo evento in Aggiungi
     document.querySelectorAll('input[name="entry_type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             const endInp = document.getElementById('add-end');
@@ -617,7 +746,7 @@ function bindModalEvents() {
         });
     });
 
-    // Salva Entrata Calendario
+    // Salva Entrata Calendario Singola
     document.getElementById('btn-save-entry').addEventListener('click', async () => {
         const type = document.querySelector('input[name="entry_type"]:checked').value;
         let title = document.getElementById('add-title').value.trim();
@@ -626,7 +755,6 @@ function bindModalEvents() {
         const date = document.getElementById('add-date').value;
         const isPrivate = document.getElementById('add-private').checked;
 
-        // Se è un turno ed è senza nome, inserisce un nome standard
         if (type === 'shift' && !title) {
             title = 'Lavoro';
         }
