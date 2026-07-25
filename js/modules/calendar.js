@@ -8,11 +8,12 @@ let containerEl = null;
 let currentDate = new Date();
 let entries = [];
 let presets = [];
-let sharedUsersData = {}; // { uid: { name, email } }
-let filters = {}; // { uid: { events: true, shifts: true } }
-let quickModePreset = null; // Se impostato, attiva la modalità inserimento rapido
+let sharedUsersData = {}; 
+let filters = {}; 
+let quickModePreset = null; 
 let pendingRequests = [];
 let myProfile = { name: '', sharedWith: [] };
+let isModuleInitialized = false; // Evita di duplicare le modali nel body
 
 export async function init(container) {
     containerEl = container;
@@ -23,9 +24,17 @@ export async function init(container) {
     }
 
     injectStyles();
-    buildHTMLSkeleton();
+    buildMainUI();
     
-    // Prima di tutto, verifica se l'utente ha un nome impostato
+    // Costruiamo e bindiamo le modali solo la prima volta che si apre il modulo
+    if (!isModuleInitialized) {
+        buildModalsToBody();
+        bindModalEvents();
+        isModuleInitialized = true;
+    }
+    
+    bindCalendarEvents(); // Questi si legano agli elementi appena ricreati in buildMainUI
+    
     await checkUserProfile();
 }
 
@@ -52,14 +61,14 @@ function injectStyles() {
         .entry-private { border-left: 3px solid #ef4444; }
         .owner-initial { font-weight: bold; font-size: 0.6rem; opacity: 0.7; }
 
-        .quick-mode-banner { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent-color); color: white; padding: 10px 20px; border-radius: 30px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-strong); z-index: 100; }
+        .quick-mode-banner { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent-color); color: white; padding: 10px 20px; border-radius: 30px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-strong); z-index: 3000; }
         
         .filter-accordion { border: 1px solid var(--border-soft); border-radius: 8px; margin-bottom: 0.5rem; overflow: hidden; }
         .filter-header { padding: 0.8rem; background: rgba(150,150,150,0.05); display: flex; justify-content: space-between; cursor: pointer; font-weight: bold;}
         .filter-body { padding: 0.8rem; display: none; flex-direction: column; gap: 0.5rem; }
         .filter-accordion.open .filter-body { display: flex; }
         
-        .preset-row { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid var(--border-soft); }
+        .preset-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem; border-bottom: 1px solid var(--border-soft); background: rgba(150,150,150,0.03); border-radius: 8px; margin-bottom: 0.5rem;}
         
         .req-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem; background: rgba(150,150,150,0.05); border-radius: 8px; margin-bottom: 0.5rem; }
         .req-actions { display: flex; gap: 0.5rem; }
@@ -71,8 +80,8 @@ function injectStyles() {
     document.head.appendChild(style);
 }
 
-// --- STRUTTURA HTML BASE ---
-function buildHTMLSkeleton() {
+// --- STRUTTURA HTML CALENDARIO ---
+function buildMainUI() {
     containerEl.innerHTML = `
         <div class="module-wrapper">
             <div class="cal-header">
@@ -96,9 +105,17 @@ function buildHTMLSkeleton() {
             
             <div class="cal-grid" id="cal-grid-body"></div>
         </div>
+    `;
+}
 
+// --- COSTRUZIONE MODALI A LIVELLO DEL BODY (Risolve il problema della sfocatura tagliata) ---
+function buildModalsToBody() {
+    const wrapper = document.createElement('div');
+    wrapper.id = 'calendar-modals-wrapper';
+    
+    wrapper.innerHTML = `
         <!-- MENU MODALE -->
-        <div id="cal-menu-modal" class="modal-overlay hidden">
+        <div id="cal-menu-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Opzioni Calendario</h2>
@@ -118,8 +135,8 @@ function buildHTMLSkeleton() {
             </div>
         </div>
 
-        <!-- MODALE NOME UTENTE (Forzato al primo avvio) -->
-        <div id="cal-name-modal" class="modal-overlay hidden" style="z-index: 200;">
+        <!-- MODALE NOME UTENTE -->
+        <div id="cal-name-modal" class="modal-overlay hidden" style="z-index: 2100;">
             <div class="modal-content">
                 <h2>Benvenuto nel Calendario!</h2>
                 <p style="margin-bottom: 1rem; font-size:0.9rem; color:var(--text-secondary);">Per condividere eventi con altri, devi impostare un nome di riconoscimento.</p>
@@ -129,7 +146,7 @@ function buildHTMLSkeleton() {
         </div>
 
         <!-- MODALE AGGIUNGI VOCE -->
-        <div id="cal-add-modal" class="modal-overlay hidden">
+        <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 id="add-modal-title">Aggiungi</h2>
@@ -138,12 +155,13 @@ function buildHTMLSkeleton() {
                 <input type="hidden" id="add-date">
                 
                 <div style="display:flex; gap:1rem; margin-bottom:1rem;">
-                    <label style="flex:1;"><input type="radio" name="entry_type" value="shift" checked> Turno</label>
-                    <label style="flex:1;"><input type="radio" name="entry_type" value="event"> Evento</label>
+                    <label style="flex:1; display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio" name="entry_type" value="shift" checked> Turno</label>
+                    <label style="flex:1; display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="radio" name="entry_type" value="event"> Evento</label>
                 </div>
 
                 <div class="input-group" style="margin-bottom: 0.8rem;">
-                    <input type="text" id="add-title" placeholder="Nome (es. Mattina, Visita medica)" required>
+                    <!-- Tolto il required per poter inserire automaticamente "Lavoro" se lasciato vuoto -->
+                    <input type="text" id="add-title" placeholder="Nome (es. Mattina, Visita medica)">
                 </div>
 
                 <div style="display:flex; gap:0.5rem; margin-bottom: 0.8rem;">
@@ -157,7 +175,7 @@ function buildHTMLSkeleton() {
                     </div>
                 </div>
 
-                <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1.5rem; font-size:0.9rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:1.5rem; font-size:0.9rem; cursor:pointer;">
                     <input type="checkbox" id="add-private"> 
                     Privato (Non visibile agli altri)
                 </label>
@@ -166,25 +184,39 @@ function buildHTMLSkeleton() {
             </div>
         </div>
 
-        <!-- MODALE PRESET / QUICK MODE -->
-        <div id="cal-presets-modal" class="modal-overlay hidden">
+        <!-- MODALE PRESET / QUICK MODE (Rinnovata UI) -->
+        <div id="cal-presets-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Turni Rapidi</h2>
                     <button id="btn-close-presets" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
                 </div>
-                <div style="margin-bottom: 1rem; display:flex; gap:0.5rem;">
-                    <input type="text" id="preset-name" placeholder="Nome" style="width:40%; padding:0.5rem; border-radius:4px;">
-                    <input type="time" id="preset-start" style="width:30%; padding:0.5rem; border-radius:4px;">
-                    <input type="time" id="preset-end" style="width:30%; padding:0.5rem; border-radius:4px;">
-                    <button id="btn-add-preset" class="btn primary"><span class="material-symbols-outlined">add</span></button>
+                
+                <button id="btn-show-add-preset" class="btn secondary outline" style="width:100%; margin-bottom:1rem;">
+                    <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 5px;">add</span> Aggiungi Turno
+                </button>
+                
+                <div id="add-preset-form" class="hidden" style="margin-bottom: 1rem; padding: 1rem; background: rgba(150,150,150,0.05); border-radius: 8px;">
+                    <input type="text" id="preset-name" placeholder="Nome Turno (es. Mattina)" class="input-select" style="width:100%; margin-bottom:0.8rem;">
+                    <div style="display:flex; gap:0.5rem; margin-bottom: 0.8rem;">
+                        <div style="flex:1;">
+                            <label style="font-size:0.8rem;">Inizio</label>
+                            <input type="time" id="preset-start" class="input-select" style="width:100%;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.8rem;">Fine</label>
+                            <input type="time" id="preset-end" class="input-select" style="width:100%;">
+                        </div>
+                    </div>
+                    <button id="btn-save-preset" class="btn primary" style="width:100%;">Salva Turno</button>
                 </div>
+
                 <div id="presets-list"></div>
             </div>
         </div>
 
         <!-- MODALE CONDIVISIONE -->
-        <div id="cal-share-modal" class="modal-overlay hidden">
+        <div id="cal-share-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Condividi Calendario</h2>
@@ -192,7 +224,7 @@ function buildHTMLSkeleton() {
                 </div>
                 <p style="font-size:0.85rem; margin-bottom:1rem;">Inserisci l'email dell'utente. Riceverà una richiesta.</p>
                 <div class="input-group" style="margin-bottom: 1rem;">
-                    <input type="email" id="share-email" placeholder="Email utente">
+                    <input type="email" id="share-email" placeholder="Email utente" style="margin:0;">
                 </div>
                 <button id="btn-send-share" class="btn primary" style="width:100%;">Invia Richiesta</button>
                 <p id="share-msg" class="msg-feedback"></p>
@@ -203,7 +235,7 @@ function buildHTMLSkeleton() {
         </div>
 
         <!-- MODALE RICHIESTE -->
-        <div id="cal-requests-modal" class="modal-overlay hidden">
+        <div id="cal-requests-modal" class="modal-overlay hidden" style="z-index: 2000;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Richieste Ricevute</h2>
@@ -219,12 +251,12 @@ function buildHTMLSkeleton() {
             <button id="btn-exit-quick" class="icon-btn" style="color:white; border-color:white;"><span class="material-symbols-outlined">close</span></button>
         </div>
     `;
-
-    bindBasicEvents();
+    
+    document.body.appendChild(wrapper);
 }
 
-// --- LOGICA E DATABASE ---
 
+// --- LOGICA E DATABASE ---
 async function checkUserProfile() {
     const userRef = doc(db, 'users', auth.currentUser.uid);
     const snap = await getDoc(userRef);
@@ -256,17 +288,14 @@ async function checkUserProfile() {
 function initDataListeners() {
     const uid = auth.currentUser.uid;
     
-    // Inizializza filtri per me stesso
-    filters[uid] = { events: true, shifts: true };
+    if (!filters[uid]) filters[uid] = { events: true, shifts: true };
     sharedUsersData[uid] = { name: myProfile.name, email: auth.currentUser.email };
 
-    // 1. Ascolta i miei dati (per aggiornare array sharedWith)
     onSnapshot(doc(db, 'users', uid), async (docSnap) => {
         if (docSnap.exists()) {
             const data = docSnap.data();
             myProfile.sharedWith = data.sharedWith || [];
             
-            // Per ogni utente condiviso, recupero il suo nome se non ce l'ho e creo i filtri
             for (let friendUid of myProfile.sharedWith) {
                 if (!filters[friendUid]) filters[friendUid] = { events: true, shifts: true };
                 if (!sharedUsersData[friendUid]) {
@@ -275,18 +304,16 @@ function initDataListeners() {
                 }
             }
             renderFilters();
-            renderCalendar(); // Ridisegna
+            renderCalendar();
         }
     });
 
-    // 2. Ascolta Presets
     onSnapshot(query(collection(db, 'calendar_presets'), where('ownerUid', '==', uid)), (snap) => {
         presets = [];
         snap.forEach(d => presets.push({id: d.id, ...d.data()}));
         renderPresets();
     });
 
-    // 3. Ascolta Richieste di condivisione indirizzate a me
     onSnapshot(query(collection(db, 'calendar_requests'), where('toEmail', '==', auth.currentUser.email), where('status', '==', 'pending')), (snap) => {
         pendingRequests = [];
         snap.forEach(d => pendingRequests.push({id: d.id, ...d.data()}));
@@ -305,14 +332,10 @@ function initDataListeners() {
         renderRequests();
     });
 
-    // 4. Ascolta gli eventi (Ottimizzazione: scarica eventi del mese per me o per chi ho condiviso)
-    // Nota: in una PWA reale avanzata si usano query composite. Qui scarichiamo tutto per semplicità logica
     onSnapshot(collection(db, 'calendar_entries'), (snap) => {
         entries = [];
         snap.forEach(d => {
             const data = d.data();
-            // Filtro sicurezza/privacy client-side (il DB scarica tutto per semplicità, ma mostriamo solo il permesso)
-            // Se sono mie, o se sono dei miei contatti e non private
             if (data.ownerUid === uid || (myProfile.sharedWith.includes(data.ownerUid) && !data.isPrivate)) {
                 entries.push({id: d.id, ...data});
             }
@@ -323,16 +346,19 @@ function initDataListeners() {
 
 // --- RENDERING ---
 function renderCalendar() {
+    // Evita crash se chiudi il modulo prima che i dati siano scaricati
+    const mYearLabel = document.getElementById('cal-month-year');
+    if (!mYearLabel) return; 
+
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
     
     const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
-    document.getElementById('cal-month-year').innerText = `${monthNames[month]} ${year}`;
+    mYearLabel.innerText = `${monthNames[month]} ${year}`;
     
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     
-    // Correzione lunedì come primo giorno
     let startOffset = firstDay === 0 ? 6 : firstDay - 1; 
     
     const grid = document.getElementById('cal-grid-body');
@@ -340,37 +366,29 @@ function renderCalendar() {
     
     const today = new Date();
 
-    // Celle vuote (mese precedente)
     for (let i = 0; i < startOffset; i++) {
         const cell = document.createElement('div');
         cell.className = 'cal-cell other-month';
         grid.appendChild(cell);
     }
     
-    // Giorni del mese
     for (let i = 1; i <= daysInMonth; i++) {
         const cell = document.createElement('div');
         cell.className = 'cal-cell';
         
-        // Controlla se è oggi
         if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
             cell.classList.add('today');
         }
         
-        // Data format: YYYY-MM-DD
         const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
         cell.dataset.date = dateStr;
         
         cell.innerHTML = `<div class="cal-date">${i}</div>`;
         
-        // Aggiungi eventi/turni filtrati
         const dayEntries = entries.filter(e => e.date === dateStr);
-        
-        // Ordina per ora di inizio
         dayEntries.sort((a,b) => a.startTime.localeCompare(b.startTime));
 
         dayEntries.forEach(entry => {
-            // Verifica Filtri
             const userFilter = filters[entry.ownerUid];
             if (!userFilter) return;
             if (entry.type === 'shift' && !userFilter.shifts) return;
@@ -379,7 +397,6 @@ function renderCalendar() {
             const badge = document.createElement('div');
             badge.className = `entry-badge ${entry.type === 'shift' ? 'entry-shift' : 'entry-event'} ${entry.isPrivate ? 'entry-private' : ''}`;
             
-            // Iniziale utente
             let initial = '';
             if (entry.ownerUid !== auth.currentUser.uid && sharedUsersData[entry.ownerUid]) {
                 initial = `<span class="owner-initial">${sharedUsersData[entry.ownerUid].name.charAt(0).toUpperCase()}</span>`;
@@ -389,16 +406,13 @@ function renderCalendar() {
             cell.appendChild(badge);
         });
 
-        // Click sul giorno
         cell.addEventListener('click', () => handleDayClick(dateStr));
-        
         grid.appendChild(cell);
     }
 }
 
 async function handleDayClick(dateStr) {
     if (quickModePreset) {
-        // Modalità rapida inserimento
         try {
             await addDoc(collection(db, 'calendar_entries'), {
                 type: 'shift',
@@ -407,17 +421,17 @@ async function handleDayClick(dateStr) {
                 endTime: quickModePreset.endTime,
                 date: dateStr,
                 ownerUid: auth.currentUser.uid,
-                isPrivate: false // I quick shift sono pubblici di default
+                isPrivate: false 
             });
-            // Un piccolo feedback visivo sulla cella
             const cell = document.querySelector(`[data-date="${dateStr}"]`);
-            cell.style.backgroundColor = "rgba(16, 185, 129, 0.4)";
-            setTimeout(() => cell.style.backgroundColor = "", 300);
+            if(cell) {
+                cell.style.backgroundColor = "rgba(16, 185, 129, 0.4)";
+                setTimeout(() => cell.style.backgroundColor = "", 300);
+            }
         } catch (e) {
             console.error(e);
         }
     } else {
-        // Apertura modale normale
         document.getElementById('add-date').value = dateStr;
         document.getElementById('add-modal-title').innerText = `Aggiungi al ${dateStr.split('-').reverse().join('/')}`;
         document.getElementById('cal-add-modal').classList.remove('hidden');
@@ -426,9 +440,9 @@ async function handleDayClick(dateStr) {
 
 function renderFilters() {
     const cont = document.getElementById('cal-filters-container');
+    if(!cont) return;
     cont.innerHTML = '';
     
-    // Crea array con me stesso + condivisi
     const uids = [auth.currentUser.uid, ...myProfile.sharedWith];
     
     uids.forEach(uid => {
@@ -444,10 +458,10 @@ function renderFilters() {
                 <span class="material-symbols-outlined">expand_more</span>
             </div>
             <div class="filter-body">
-                <label style="display:flex; align-items:center; gap:0.5rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
                     <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="events" ${state.events ? 'checked' : ''}> Eventi
                 </label>
-                <label style="display:flex; align-items:center; gap:0.5rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
                     <input type="checkbox" class="cb-filter" data-uid="${uid}" data-type="shifts" ${state.shifts ? 'checked' : ''}> Turni
                 </label>
             </div>
@@ -472,13 +486,14 @@ function renderFilters() {
 
 function renderPresets() {
     const cont = document.getElementById('presets-list');
+    if(!cont) return;
     cont.innerHTML = '';
     presets.forEach(p => {
         const div = document.createElement('div');
         div.className = 'preset-row';
         div.innerHTML = `
-            <div><strong>${p.name}</strong> (${p.startTime} - ${p.endTime})</div>
-            <div>
+            <div><strong>${p.name}</strong><br><small>${p.startTime} - ${p.endTime}</small></div>
+            <div style="display:flex; gap:0.5rem;">
                 <button class="btn primary outline btn-use-preset" data-id="${p.id}" style="padding:0.3rem 0.6rem; font-size:0.8rem;">Usa Rapido</button>
                 <button class="icon-btn btn-del-preset" data-id="${p.id}" style="color:#ef4444;"><span class="material-symbols-outlined">delete</span></button>
             </div>
@@ -508,8 +523,10 @@ function renderPresets() {
 
 function renderRequests() {
     const cont = document.getElementById('requests-list');
+    if(!cont) return;
+    
     if (pendingRequests.length === 0) {
-        cont.innerHTML = '<p>Nessuna nuova richiesta.</p>';
+        cont.innerHTML = '<p style="text-align:center; color:var(--text-secondary);">Nessuna nuova richiesta.</p>';
         return;
     }
     
@@ -535,11 +552,9 @@ function renderRequests() {
             
             if (action === 'accept') {
                 const fromUid = btn.dataset.uid;
-                // Aggiungo lui a me
                 await updateDoc(doc(db, 'users', auth.currentUser.uid), {
                     sharedWith: arrayUnion(fromUid)
                 });
-                // Aggiungo me a lui
                 await updateDoc(doc(db, 'users', fromUid), {
                     sharedWith: arrayUnion(auth.currentUser.uid)
                 });
@@ -551,14 +566,16 @@ function renderRequests() {
     });
 }
 
-// --- BINDING EVENTI UI ---
-function bindBasicEvents() {
-    // Navigazione mesi
+// --- EVENTI CALENDARIO BASE (Ricreati ad ogni apertura) ---
+function bindCalendarEvents() {
     document.getElementById('cal-prev').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); });
     document.getElementById('cal-next').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); });
-
-    // Modali
     document.getElementById('cal-menu-btn').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.remove('hidden'));
+}
+
+// --- EVENTI MODALI (Gestiti una sola volta nel body) ---
+function bindModalEvents() {
+    // Chiusura Modali
     document.getElementById('btn-close-menu').addEventListener('click', () => document.getElementById('cal-menu-modal').classList.add('hidden'));
     document.getElementById('btn-close-add').addEventListener('click', () => document.getElementById('cal-add-modal').classList.add('hidden'));
     
@@ -580,7 +597,12 @@ function bindBasicEvents() {
         document.getElementById('quick-mode-banner').classList.add('hidden');
     });
 
-    // Toggle tipo evento in Aggiungi
+    // Toggle Form "Aggiungi Turno"
+    document.getElementById('btn-show-add-preset').addEventListener('click', () => {
+        document.getElementById('add-preset-form').classList.toggle('hidden');
+    });
+
+    // Toggle tipo evento in Aggiungi Calendario
     document.querySelectorAll('input[name="entry_type"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
             const endInp = document.getElementById('add-end');
@@ -595,16 +617,21 @@ function bindBasicEvents() {
         });
     });
 
-    // Salva Entrata
+    // Salva Entrata Calendario
     document.getElementById('btn-save-entry').addEventListener('click', async () => {
         const type = document.querySelector('input[name="entry_type"]:checked').value;
-        const title = document.getElementById('add-title').value;
+        let title = document.getElementById('add-title').value.trim();
         const start = document.getElementById('add-start').value;
         const end = document.getElementById('add-end').value;
         const date = document.getElementById('add-date').value;
         const isPrivate = document.getElementById('add-private').checked;
 
-        if (!title || !start || (type==='shift' && !end)) return alert("Compila i campi obbligatori.");
+        // Se è un turno ed è senza nome, inserisce un nome standard
+        if (type === 'shift' && !title) {
+            title = 'Lavoro';
+        }
+
+        if (!title || !start || (type==='shift' && !end)) return alert("Compila i campi obbligatori (Orario inizio e fine per i turni).");
 
         try {
             await addDoc(collection(db, 'calendar_entries'), {
@@ -612,7 +639,6 @@ function bindBasicEvents() {
                 ownerUid: auth.currentUser.uid
             });
             document.getElementById('cal-add-modal').classList.add('hidden');
-            // reset
             document.getElementById('add-title').value = '';
             document.getElementById('add-start').value = '';
             document.getElementById('add-end').value = '';
@@ -623,19 +649,26 @@ function bindBasicEvents() {
         }
     });
 
-    // Salva Preset
-    document.getElementById('btn-add-preset').addEventListener('click', async () => {
-        const name = document.getElementById('preset-name').value;
+    // Salva Turno Rapido (Preset)
+    document.getElementById('btn-save-preset').addEventListener('click', async () => {
+        const name = document.getElementById('preset-name').value.trim();
         const start = document.getElementById('preset-start').value;
         const end = document.getElementById('preset-end').value;
-        if(!name || !start || !end) return alert("Compila tutto il preset.");
         
-        await addDoc(collection(db, 'calendar_presets'), {
-            name, startTime: start, endTime: end, ownerUid: auth.currentUser.uid
-        });
-        document.getElementById('preset-name').value = '';
-        document.getElementById('preset-start').value = '';
-        document.getElementById('preset-end').value = '';
+        if(!name || !start || !end) return alert("Compila tutti i campi del turno.");
+        
+        try {
+            await addDoc(collection(db, 'calendar_presets'), {
+                name, startTime: start, endTime: end, ownerUid: auth.currentUser.uid
+            });
+            document.getElementById('preset-name').value = '';
+            document.getElementById('preset-start').value = '';
+            document.getElementById('preset-end').value = '';
+            document.getElementById('add-preset-form').classList.add('hidden');
+        } catch (e) {
+            console.error(e);
+            alert("Errore salvataggio preset.");
+        }
     });
 
     // Invia Richiesta Condivisione
@@ -651,7 +684,6 @@ function bindBasicEvents() {
         }
 
         try {
-            // Controlla se l'utente esiste
             const q = query(collection(db, 'users'), where('email', '==', email));
             const snap = await getDocs(q);
             if (snap.empty) {
@@ -660,7 +692,6 @@ function bindBasicEvents() {
                 return;
             }
             
-            // Crea richiesta
             await addDoc(collection(db, 'calendar_requests'), {
                 fromUid: auth.currentUser.uid,
                 fromEmail: auth.currentUser.email,
@@ -681,6 +712,7 @@ function bindBasicEvents() {
 
 function renderSharedWithList() {
     const cont = document.getElementById('shared-with-list');
+    if(!cont) return;
     cont.innerHTML = '';
     if (myProfile.sharedWith.length === 0) {
         cont.innerHTML = '<p style="font-size:0.9rem; color:var(--text-secondary);">Nessuno.</p>';
@@ -688,7 +720,7 @@ function renderSharedWithList() {
     }
     myProfile.sharedWith.forEach(uid => {
         if(sharedUsersData[uid]) {
-            cont.innerHTML += `<div style="padding:0.5rem; background:rgba(150,150,150,0.05); border-radius:4px; margin-bottom:0.2rem;">${sharedUsersData[uid].name} <small>(${sharedUsersData[uid].email})</small></div>`;
+            cont.innerHTML += `<div style="padding:0.5rem; background:rgba(150,150,150,0.05); border-radius:4px; margin-bottom:0.2rem;">${sharedUsersData[uid].name} <small style="color:var(--text-secondary);">(${sharedUsersData[uid].email})</small></div>`;
         }
     });
 }
