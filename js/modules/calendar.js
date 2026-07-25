@@ -1,5 +1,5 @@
 import { app, auth } from '../firebase-init.js';
-import { getFirestore, collection, addDoc, query, where, getDocs, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, query, where, getDocs, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const db = getFirestore(app);
 
@@ -163,11 +163,9 @@ function buildMainUI() {
                     <button id="cal-next"><span class="material-symbols-outlined">chevron_right</span></button>
                 </div>
                 <div style="display:flex; gap:0.2rem;">
-                    <!-- Tasto Filtro -->
                     <button id="btn-open-filters" class="icon-btn">
                         <span class="material-symbols-outlined">filter_list</span>
                     </button>
-                    <!-- Tasto Menu -->
                     <div class="menu-btn-container">
                         <button id="cal-menu-btn" class="icon-btn">
                             <span class="material-symbols-outlined">more_vert</span>
@@ -206,8 +204,27 @@ function buildModalsToBody() {
                         Richieste
                         <div id="cal-req-badge" class="notification-badge hidden-badge" style="right:10px; top:10px;">!</div>
                     </button>
-                    <button id="btn-open-presets" class="btn secondary outline" style="width:100%; margin-bottom:1rem;">Turni Predefiniti (Rapidi)</button>
+                    <button id="btn-open-presets" class="btn secondary outline" style="width:100%; margin-bottom:0.5rem;">Turni Predefiniti (Rapidi)</button>
+                    <!-- Tasto per Esportazione PDF -->
+                    <button id="btn-open-export" class="btn secondary outline" style="width:100%; margin-bottom:1rem; border-color:var(--accent-color); color:var(--accent-color);">
+                        <span class="material-symbols-outlined" style="vertical-align:middle; margin-right:5px;">picture_as_pdf</span> Esporta PDF Mese
+                    </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- MODALE ESPORTA PDF -->
+        <div id="cal-export-modal" class="modal-overlay hidden" style="z-index: 2050;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Esporta in PDF</h2>
+                    <button id="btn-close-export" class="icon-btn"><span class="material-symbols-outlined">close</span></button>
+                </div>
+                <p style="font-size:0.85rem; margin-bottom:1rem; color:var(--text-secondary);">Seleziona il mese. Verrà generato un documento orizzontale in tre colonne con tutti gli eventi visibili.</p>
+                <div class="input-group" style="margin-bottom: 1rem;">
+                    <input type="month" id="export-month" class="input-select" style="width:100%; margin:0;">
+                </div>
+                <button id="btn-do-export" class="btn primary" style="width:100%;">Genera e Scarica PDF</button>
             </div>
         </div>
 
@@ -255,12 +272,12 @@ function buildModalsToBody() {
                     <span class="material-symbols-outlined" style="color:#3b82f6;">event</span> Evento
                 </button>
                 <button class="choice-btn" data-choice="note">
-                    <span class="material-symbols-outlined" style="color:#f59e0b;">description</span> Nota
+                    <span class="material-symbols-outlined" style="color:#f59e0b;">description</span> Nota (Testo libero)
                 </button>
             </div>
         </div>
 
-        <!-- MODALE AGGIUNGI VOCE FINALE -->
+        <!-- MODALE AGGIUNGI / MODIFICA VOCE -->
         <div id="cal-add-modal" class="modal-overlay hidden" style="z-index: 2200;">
             <div class="modal-content">
                 <div class="modal-header">
@@ -270,6 +287,7 @@ function buildModalsToBody() {
                 
                 <input type="hidden" id="add-date">
                 <input type="hidden" id="add-type">
+                <input type="hidden" id="edit-entry-id">
 
                 <div class="input-group" style="margin-bottom: 0.8rem;">
                     <input type="text" id="add-title" placeholder="Nome o testo...">
@@ -340,7 +358,7 @@ function buildModalsToBody() {
                 <button id="btn-send-share" class="btn primary" style="width:100%;">Invia Richiesta</button>
                 <p id="share-msg" class="msg-feedback"></p>
 
-                <h3 style="margin-top:1.5rem; font-size:1rem;">Condiviso con:</h3>
+                <h3 style="margin-top:1.5rem; font-size:1rem;">I tuoi collegamenti:</h3>
                 <div id="shared-with-list"></div>
             </div>
         </div>
@@ -418,6 +436,7 @@ function initDataListeners() {
                 }
             }
             renderFilters();
+            renderSharedWithList();
             renderCalendar();
         }
     });
@@ -448,16 +467,15 @@ function initDataListeners() {
         renderRequests();
     });
 
-    // 4. FIX CONDIVISIONE: Ascolta Richieste IN USCITA (Accettate dall'altro)
+    // 4. FIX CONDIVISIONE: Ascolta Richieste IN USCITA accettate
     onSnapshot(query(collection(db, 'calendar_requests'), where('fromUid', '==', uid), where('status', '==', 'accepted')), (snap) => {
         snap.forEach(async (d) => {
             const reqData = d.data();
             if (reqData.acceptedByUid) {
-                // Aggiunge l'altro utente alla propria lista
                 await updateDoc(doc(db, 'users', uid), {
                     sharedWith: arrayUnion(reqData.acceptedByUid)
                 });
-                // Elimina la richiesta per pulire il database
+                // Elimina la notifica che ha fatto il suo dovere
                 await deleteDoc(doc(db, 'calendar_requests', d.id));
             }
         });
@@ -531,7 +549,7 @@ function renderCalendar() {
         const dayInfo = getDayInfo(i, month + 1, year);
         let holiMarker = dayInfo.festa ? `<span style="color:#ef4444; font-size:1.2rem; line-height:0.5; vertical-align: middle;">•</span>` : '';
 
-        // Troviamo se ci sono turni, eventi o note per i puntini colorati
+        // Creazione dei puntini colorati (Dots)
         const dayEntries = entries.filter(e => e.date === dateStr);
         let hasShift = false, hasEvent = false, hasNote = false;
         
@@ -603,7 +621,6 @@ function openDayDetails(dateStr) {
         return a.startTime.localeCompare(b.startTime);
     });
     
-    // Mostriamo gli elementi filtrati
     let shownCount = 0;
     
     dayEntries.forEach(entry => {
@@ -626,7 +643,7 @@ function openDayDetails(dateStr) {
         const div = document.createElement('div');
         div.className = `preset-row`;
         
-        let colorTheme = '#10b981'; // Green per shift
+        let colorTheme = '#10b981'; // Green (shift)
         let iconHtml = 'schedule';
         let timeText = `${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}`;
         
@@ -638,11 +655,17 @@ function openDayDetails(dateStr) {
             timeText = 'Nota';
         }
         
-        if (entry.isPrivate) colorTheme = '#ef4444'; // Rosso se privato
+        if (entry.isPrivate) colorTheme = '#ef4444'; // Rosso (privato)
 
         div.style.borderLeft = `4px solid ${colorTheme}`;
         
-        let deleteBtnHtml = isMine ? `<button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; margin-left:0.5rem;"><span class="material-symbols-outlined">delete</span></button>` : '';
+        // Nuova struttura pulsanti Modifica / Elimina
+        let actionsHtml = isMine ? `
+            <div style="display:flex; gap:0.4rem; align-items:center;">
+                <button class="icon-btn btn-edit-entry" data-id="${entry.id}" style="color:var(--accent-color); width:32px; height:32px; min-width:32px;"><span class="material-symbols-outlined" style="font-size:1.1rem;">edit</span></button>
+                <button class="icon-btn btn-del-entry" data-id="${entry.id}" style="color:#ef4444; width:32px; height:32px; min-width:32px;"><span class="material-symbols-outlined" style="font-size:1.1rem;">delete</span></button>
+            </div>
+        ` : '';
 
         div.innerHTML = `
             <div style="flex:1;">
@@ -652,7 +675,7 @@ function openDayDetails(dateStr) {
                     ${timeText}
                 </div>
             </div>
-            ${deleteBtnHtml}
+            ${actionsHtml}
         `;
         cont.appendChild(div);
     });
@@ -660,6 +683,45 @@ function openDayDetails(dateStr) {
     if (shownCount === 0) {
         cont.innerHTML = '<p style="text-align:center; color:var(--text-secondary); margin-top:1rem;">Nessun elemento da mostrare.</p>';
     } else {
+        
+        // EDIT EVENTO
+        document.querySelectorAll('.btn-edit-entry').forEach(b => {
+            b.addEventListener('click', (e) => {
+                const entryId = e.currentTarget.dataset.id;
+                const entry = entries.find(x => x.id === entryId);
+                if (!entry) return;
+
+                document.getElementById('edit-entry-id').value = entry.id;
+                document.getElementById('add-date').value = entry.date;
+                document.getElementById('add-type').value = entry.type;
+                document.getElementById('add-title').value = entry.title;
+                document.getElementById('add-start').value = entry.startTime || '';
+                document.getElementById('add-end').value = entry.endTime || '';
+                document.getElementById('add-private').checked = !!entry.isPrivate;
+
+                const timeContainer = document.getElementById('add-time-container');
+                const endWrapper = document.getElementById('end-time-wrapper');
+                const modalTitle = document.getElementById('add-modal-title');
+
+                if (entry.type === 'note') {
+                    modalTitle.innerText = "Modifica Nota";
+                    timeContainer.style.display = 'none';
+                } else if (entry.type === 'shift') {
+                    modalTitle.innerText = "Modifica Turno";
+                    timeContainer.style.display = 'flex';
+                    endWrapper.style.display = 'block';
+                } else {
+                    modalTitle.innerText = "Modifica Evento";
+                    timeContainer.style.display = 'flex';
+                    endWrapper.style.display = 'block';
+                }
+
+                document.getElementById('cal-day-details-modal').classList.add('hidden');
+                document.getElementById('cal-add-modal').classList.remove('hidden');
+            });
+        });
+
+        // ELIMINA EVENTO
         document.querySelectorAll('.btn-del-entry').forEach(b => {
             b.addEventListener('click', async (e) => {
                 const entryId = e.currentTarget.dataset.id;
@@ -725,7 +787,7 @@ function renderFilters() {
                 const tuid = e.target.dataset.uid;
                 const ttype = e.target.dataset.type;
                 filters[tuid][ttype] = e.target.checked;
-                renderCalendar(); // Aggiorna i pallini
+                renderCalendar(); 
             });
         });
 
@@ -807,21 +869,63 @@ function renderRequests() {
             try {
                 if (action === 'accept') {
                     const fromUid = btn.dataset.uid;
-                    // L'utente accetta e aggiunge il mittente
                     await updateDoc(doc(db, 'users', auth.currentUser.uid), {
                         sharedWith: arrayUnion(fromUid)
                     });
-                    // Aggiorna lo status, così il telefono del mittente capisce e completa il loop
                     await updateDoc(doc(db, 'calendar_requests', reqId), { 
                         status: 'accepted',
                         acceptedByUid: auth.currentUser.uid
                     });
                 } else {
-                    // Rifiutata, eliminiamo direttamente
                     await deleteDoc(doc(db, 'calendar_requests', reqId));
                 }
             } catch (err) {
                 console.error("Errore risposta richiesta:", err);
+            }
+        });
+    });
+}
+
+function renderSharedWithList() {
+    const cont = document.getElementById('shared-with-list');
+    if(!cont) return;
+    cont.innerHTML = '';
+    if (myProfile.sharedWith.length === 0) {
+        cont.innerHTML = '<p style="font-size:0.9rem; color:var(--text-secondary);">Nessuno.</p>';
+        return;
+    }
+    myProfile.sharedWith.forEach(uid => {
+        if(sharedUsersData[uid]) {
+            cont.innerHTML += `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem; background:rgba(150,150,150,0.05); border-radius:4px; margin-bottom:0.2rem;">
+                <div>
+                    <div style="font-weight:bold; font-size:0.95rem;">${sharedUsersData[uid].name}</div>
+                    <small style="color:var(--text-secondary);">${sharedUsersData[uid].email}</small>
+                </div>
+                <button class="icon-btn btn-revoke-share" data-uid="${uid}" style="color:#ef4444; border-color:transparent; width:32px; height:32px; min-width:32px;" title="Revoca Condivisione">
+                    <span class="material-symbols-outlined" style="font-size:1.3rem;">person_remove</span>
+                </button>
+            </div>`;
+        }
+    });
+
+    // EVENTO REVOCA CONDIVISIONE (Reciproca)
+    document.querySelectorAll('.btn-revoke-share').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const targetUid = e.currentTarget.dataset.uid;
+            if (confirm("Vuoi davvero revocare la condivisione? Non potrete più vedere i reciproci calendari.")) {
+                try {
+                    // Tolgo lui dalla mia lista
+                    await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+                        sharedWith: arrayRemove(targetUid)
+                    });
+                    // Tolgo me dalla sua lista
+                    await updateDoc(doc(db, 'users', targetUid), {
+                        sharedWith: arrayRemove(auth.currentUser.uid)
+                    });
+                } catch(err) {
+                    alert("Errore durante la revoca.");
+                }
             }
         });
     });
@@ -843,12 +947,13 @@ function bindModalEvents() {
     document.getElementById('btn-close-day-details').addEventListener('click', () => document.getElementById('cal-day-details-modal').classList.add('hidden'));
     document.getElementById('btn-close-choice').addEventListener('click', () => document.getElementById('cal-add-choice-modal').classList.add('hidden'));
     
-    // Apre la scelta (Turno/Evento/Nota) dal Dettaglio del Giorno
+    // Tasto '+' per aggiungere: apre la Scelta e formatta gli ID
     document.getElementById('btn-add-from-day').addEventListener('click', () => {
+        document.getElementById('edit-entry-id').value = ''; // Svuota l'edit mode
         document.getElementById('cal-add-choice-modal').classList.remove('hidden');
     });
 
-    // Azioni della scelta 
+    // Azioni della modale Scelta (Turno, Evento, Nota)
     document.querySelectorAll('.choice-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const choice = e.currentTarget.dataset.choice;
@@ -856,17 +961,23 @@ function bindModalEvents() {
             document.getElementById('cal-add-choice-modal').classList.add('hidden');
             
             const timeContainer = document.getElementById('add-time-container');
+            const endWrapper = document.getElementById('end-time-wrapper');
             const addTitle = document.getElementById('add-title');
             
+            document.getElementById('add-title').value = ''; // Reset
+            document.getElementById('add-start').value = '';
+            document.getElementById('add-end').value = '';
+            document.getElementById('add-private').checked = false;
+
             if (choice === 'note') {
                 document.getElementById('add-modal-title').innerText = "Aggiungi Nota";
                 addTitle.placeholder = "Testo della nota...";
-                timeContainer.style.display = 'none'; // Nascondi tempi
+                timeContainer.style.display = 'none'; 
             } else {
                 document.getElementById('add-modal-title').innerText = choice === 'shift' ? "Aggiungi Turno" : "Aggiungi Evento";
                 addTitle.placeholder = "Nome (es. Mattina, Visita)";
-                timeContainer.style.display = 'flex'; // Mostra tempi
-                document.getElementById('end-time-wrapper').style.display = choice === 'shift' ? 'block' : 'block'; // per layout
+                timeContainer.style.display = 'flex'; 
+                endWrapper.style.display = 'block'; 
             }
             
             document.getElementById('cal-add-modal').classList.remove('hidden');
@@ -884,6 +995,137 @@ function bindModalEvents() {
 
     document.getElementById('btn-open-presets').addEventListener('click', () => document.getElementById('cal-presets-modal').classList.remove('hidden'));
     document.getElementById('btn-close-presets').addEventListener('click', () => document.getElementById('cal-presets-modal').classList.add('hidden'));
+
+    // GESTIONE ESPORTAZIONE PDF
+    document.getElementById('btn-open-export').addEventListener('click', () => {
+        // Pre-imposta il mese attualmente visualizzato
+        const mm = String(currentDate.getMonth() + 1).padStart(2, '0');
+        const yyyy = currentDate.getFullYear();
+        document.getElementById('export-month').value = `${yyyy}-${mm}`;
+        
+        document.getElementById('cal-export-modal').classList.remove('hidden');
+        document.getElementById('cal-menu-modal').classList.add('hidden');
+    });
+    
+    document.getElementById('btn-close-export').addEventListener('click', () => {
+        document.getElementById('cal-export-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-do-export').addEventListener('click', async () => {
+        const monthVal = document.getElementById('export-month').value; 
+        if (!monthVal) return alert("Seleziona un mese.");
+
+        const [y, m] = monthVal.split('-');
+        const year = parseInt(y);
+        const month = parseInt(m) - 1; 
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+
+        let htmlContent = `
+            <div id="pdf-export-wrap" style="padding: 20px; font-family: sans-serif; background: #fff; color: #000; box-sizing: border-box;">
+               <h1 style="text-align:center; color:#2563eb; margin-bottom: 20px; font-size: 24px;">Calendario Condiviso - ${monthNames[month]} ${year}</h1>
+               <div style="column-count: 3; column-gap: 20px; font-size: 12px; width: 100%;">
+        `;
+
+        let hasDataInMonth = false;
+
+        for(let i=1; i<=daysInMonth; i++) {
+            const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+            const dayEntries = entries.filter(e => e.date === dateStr);
+
+            const dayInfo = getDayInfo(i, month + 1, year);
+            let subText = dayInfo.santo;
+            if(dayInfo.festa) subText += ` - <b>${dayInfo.festa}</b>`;
+
+            if (dayEntries.length > 0) {
+                hasDataInMonth = true;
+                
+                dayEntries.sort((a,b) => {
+                    if (!a.startTime) return -1;
+                    if (!b.startTime) return 1;
+                    return a.startTime.localeCompare(b.startTime);
+                });
+
+                let dayHtml = `
+                <div style="break-inside: avoid; margin-bottom: 15px; border: 1px solid #e2e8f0; padding: 10px; border-radius: 8px; background: #f8fafc;">
+                    <h3 style="margin:0 0 8px 0; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; font-size:14px; color:#1e293b;">
+                        ${i} ${monthNames[month]}
+                        <div style="font-size:10px; color:#64748b; font-weight:normal; margin-top:2px;">${subText}</div>
+                    </h3>
+                `;
+
+                dayEntries.forEach(entry => {
+                    const userFilter = filters[entry.ownerUid];
+                    if (!userFilter) return;
+                    if (entry.type === 'shift' && !userFilter.shifts) return;
+                    if (entry.type === 'event' && !userFilter.events) return;
+                    if (entry.type === 'note' && !userFilter.notes) return;
+
+                    const isMine = entry.ownerUid === auth.currentUser.uid;
+                    let ownerName = isMine ? 'Mio' : (sharedUsersData[entry.ownerUid]?.name || 'Condiviso');
+                    let timeStr = entry.type === 'note' ? 'Nota' : `${entry.startTime} ${entry.endTime ? '- '+entry.endTime : ''}`;
+
+                    let color = entry.type === 'shift' ? '#10b981' : (entry.type === 'event' ? '#3b82f6' : '#f59e0b');
+                    if (entry.isPrivate) color = '#ef4444';
+
+                    dayHtml += `
+                        <div style="margin-bottom: 6px; border-left: 3px solid ${color}; padding-left: 6px;">
+                            <div style="font-weight:bold; font-size:12px; color:#0f172a;">${entry.title} <span style="font-size:10px; color:#64748b;">(${ownerName})</span></div>
+                            <div style="font-size:11px; color:#475569;">${timeStr}</div>
+                        </div>
+                    `;
+                });
+
+                dayHtml += `</div>`;
+                htmlContent += dayHtml;
+            }
+        }
+
+        htmlContent += `</div></div>`;
+
+        if (!hasDataInMonth) {
+            return alert("Non ci sono eventi per questo mese!");
+        }
+
+        const btn = document.getElementById('btn-do-export');
+        const oldText = btn.innerText;
+        btn.innerText = "Creazione PDF in corso...";
+        btn.disabled = true;
+
+        try {
+            // Carica la libreria html2pdf dinamicamente solo se richiesta
+            if (typeof html2pdf === 'undefined') {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+            }
+
+            const element = document.createElement('div');
+            element.innerHTML = htmlContent;
+
+            const opt = {
+              margin:       10,
+              filename:     `Calendario_${monthNames[month]}_${year}.pdf`,
+              image:        { type: 'jpeg', quality: 0.98 },
+              html2canvas:  { scale: 2 },
+              jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+
+            await html2pdf().set(opt).from(element).save();
+
+            document.getElementById('cal-export-modal').classList.add('hidden');
+        } catch(err) {
+            console.error(err);
+            alert("Errore generazione PDF");
+        } finally {
+            btn.innerText = oldText;
+            btn.disabled = false;
+        }
+    });
 
     document.getElementById('btn-exit-quick').addEventListener('click', () => {
         quickModePreset = null;
@@ -933,6 +1175,7 @@ function bindModalEvents() {
 
     document.getElementById('btn-save-entry').addEventListener('click', async () => {
         const type = document.getElementById('add-type').value;
+        const editId = document.getElementById('edit-entry-id').value; // Per la modifica
         let title = document.getElementById('add-title').value.trim();
         const start = document.getElementById('add-start').value;
         const end = document.getElementById('add-end').value;
@@ -944,18 +1187,29 @@ function bindModalEvents() {
         if (type !== 'note' && (!start || (type==='shift' && !end))) return alert("Compila orario di inizio e fine.");
 
         try {
-            await addDoc(collection(db, 'calendar_entries'), {
+            const payload = {
                 type, title, 
                 startTime: type === 'note' ? '' : start, 
                 endTime: type === 'note' ? '' : end, 
-                date, isPrivate,
-                ownerUid: auth.currentUser.uid
-            });
+                date, isPrivate
+            };
+
+            if (editId) {
+                // MODIFICA voce esistente
+                await updateDoc(doc(db, 'calendar_entries', editId), payload);
+            } else {
+                // CREAZIONE nuova voce
+                payload.ownerUid = auth.currentUser.uid;
+                await addDoc(collection(db, 'calendar_entries'), payload);
+            }
+            
             document.getElementById('cal-add-modal').classList.add('hidden');
             document.getElementById('add-title').value = '';
             document.getElementById('add-start').value = '';
             document.getElementById('add-end').value = '';
             document.getElementById('add-private').checked = false;
+            document.getElementById('edit-entry-id').value = ''; // Reset
+
         } catch (e) {
             console.error(e);
         }
@@ -1015,21 +1269,6 @@ function bindModalEvents() {
         } catch (e) {
             console.error(e);
             msgEl.innerText = "Errore durante l'invio della richiesta.";
-        }
-    });
-}
-
-function renderSharedWithList() {
-    const cont = document.getElementById('shared-with-list');
-    if(!cont) return;
-    cont.innerHTML = '';
-    if (myProfile.sharedWith.length === 0) {
-        cont.innerHTML = '<p style="font-size:0.9rem; color:var(--text-secondary);">Nessuno.</p>';
-        return;
-    }
-    myProfile.sharedWith.forEach(uid => {
-        if(sharedUsersData[uid]) {
-            cont.innerHTML += `<div style="padding:0.5rem; background:rgba(150,150,150,0.05); border-radius:4px; margin-bottom:0.2rem;">${sharedUsersData[uid].name} <small style="color:var(--text-secondary);">(${sharedUsersData[uid].email})</small></div>`;
         }
     });
 }
