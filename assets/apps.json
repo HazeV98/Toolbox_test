@@ -56,6 +56,13 @@
         "splitModule": false
     },
     {
+        "id": "migraine",
+        "label": "Emicrania",
+        "icon": "fa-solid fa-head-side-virus",
+        "defaultColor": "#6f42c1",
+        "splitModule": false
+    },
+    {
         "id": "meteo",
         "label": "Meteo Laguna",
         "icon": "fa-solid fa-cloud-sun-rain",
@@ -67,13 +74,6 @@
         "isModule": true,
         "moduleId": "meteo",
         "moduleName": "meteo",
-        "splitModule": false
-    },
-    {
-        "id": "migraine",
-        "label": "Emicrania",
-        "icon": "fa-solid fa-head-side-virus",
-        "defaultColor": "#6f42c1",
         "splitModule": false
     },
     {
@@ -106,6 +106,7 @@
         "splitModule": false,
         "conditions": [
             "admin"
-        ]
+        ],
+        "folder": "Admin"
     }
 ]
