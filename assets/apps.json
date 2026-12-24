@@ -56,10 +56,17 @@
         "splitModule": false
     },
     {
-        "id": "notes",
+        "id": "note",
         "label": "Note segrete",
         "icon": "fa-solid fa-note-sticky",
         "defaultColor": "#6f42c1",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "note",
+        "moduleName": "note",
         "splitModule": false
     },
     {
