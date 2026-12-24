@@ -1,4 +1,6 @@
-import { API_URL, dateToLocalISO } from "./turni-core.js";
+// Versione autonoma: non serve turni-core.js
+const API_URL = "";
+const dateToLocalISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const BACKEND_BASE = API_URL || window.URL_BACKEND || "https://utilitybe.homeserver.foo";
 const COORD_VENEZIA_DEFAULT = { lat: 45.4371, lon: 12.3326, label: "Venezia (Punta della Salute)" };
@@ -848,7 +850,7 @@ export function initUIMeteo() {
 
                         <div id="meteo-alert-pioggia" class="meteo-alert-rain">
                             <i class="fa-solid fa-cloud-showers-heavy" style="font-size:22px;"></i>
-                            <span>Prepara la cerata, oggi è prevista pioggia!</span>
+                            <span>Porta l'ombrello, oggi è prevista pioggia!</span>
                         </div>
 
                         <div id="meteo-daily-container"></div>
