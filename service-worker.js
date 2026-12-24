@@ -1,9 +1,11 @@
-const CACHE_NAME = 'toolbox-cache-v16';
+const CACHE_NAME = 'toolbox-cache-v17';
 
 const urlsToCache = [
     './',
     './index.html',
     './moduli/index.js',
+    './moduli/orari.js',
+    './moduli/meteo.js',
     './assets/icon.svg'
 ];
 

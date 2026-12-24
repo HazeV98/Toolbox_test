@@ -279,15 +279,97 @@ const HTML = `
 ${finestra('modal-folder-view', '<span id="folder-modal-title"></span>', '<div id="folder-app-container" class="app-grid"></div>')}
 ${finestra('m-profilo', 'Profilo', `<p id="p-email" style="color:var(--text-muted)"></p>${campo('p-nome', 'Nome')}${campo('p-cognome', 'Cognome')}${bottone('btn-salva', 'Salva modifiche', PRIMARIO)}${bottone('btn-esci', 'Esci dall’account', '', 'secondario')}`)}
 ${finestra('m-dati', 'Completa il profilo', `<p>Nome e cognome servono per le funzioni condivise.</p>${campo('d-nome', 'Nome')}${campo('d-cognome', 'Cognome')}${bottone('btn-dati', 'Salva e continua', PRIMARIO)}`, false)}
-${finestra('m-impostazioni', 'Impostazioni', `<label for="tema">Tema</label><select id="tema" class="input-field"><option value="system">Come il sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select>${campo('nuova-pwd', 'Nuova password', 'password', 'new-password')}${bottone('btn-pwd', 'Cambia password', PRIMARIO)}${bottone('btn-reset2', 'Invia email di ripristino', '', 'secondario')}<p id="pwd-msg" class="msg" role="status"></p>`)}
+${finestra('m-impostazioni', 'Impostazioni', `<label for="tema">Tema</label><select id="tema" class="input-field"><option value="system">Come il sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select>${campo('nuova-pwd', 'Nuova password', 'password', 'new-password')}${bottone('btn-pwd', 'Cambia password', PRIMARIO)}${bottone('btn-reset2', 'Invia email di ripristino', '', 'secondario')}<p id="pwd-msg" class="msg" role="status"></p><div id="admin-settings-panel" hidden><h4>Gestione icone</h4><button class="btn-modal" style="${PRIMARIO}" onclick="window.apriModalAddApp()">Aggiungi icona</button><button class="btn-modal secondario" onclick="window.apriModalEditListApp()">Modifica o elimina</button><button class="btn-modal secondario" onclick="window.apriModalReorderApp()">Riordina e raccolte</button><input id="dev-gh-repo" class="input-field" placeholder="Repo GitHub (utente/repo)"><input id="gh-pat" type="password" class="input-field" placeholder="Token GitHub (PAT)" autocomplete="off"><button class="btn-modal secondario" onclick="window.salvaGHCreds()">Salva credenziali</button></div>`)}
 ${finestra('m-accessi', 'Gestione accessi', `<p id="statistiche"></p><input id="cerca" class="input-field" placeholder="Cerca nome o email"><select id="ordine" class="input-field"><option value="recente">Recenti prima</option><option value="nome">Alfabetico</option></select><div id="lista-utenti"></div>`)}
 ${finestra('m-utente', 'Utente', `<div id="dettaglio"></div>${bottone('btn-blocca', 'Blocca', 'background:var(--danger);color:#fff')}`)}
 `;
+
+const MODALI_ICONE = `<div id="modal-add-app" class="modal-overlay" onclick="window.chiudiSuSfondo(event, 'modal-add-app')">
+                <div class="modal-content">
+                    <h2 id="modal-app-title">Aggiungi Icona</h2>
+                    <input type="hidden" id="edit-original-id">
+                    <input type="text" id="add-id" class="input-field" placeholder="ID univoco (es. mappa)" style="margin-bottom:10px;">
+                    <input type="text" id="add-label" class="input-field" placeholder="Nome App" style="margin-bottom:10px;">
+                    <input type="text" id="add-icon" class="input-field" placeholder="Classe FontAwesome (es. fa-solid fa-map)" style="margin-bottom:10px;">
+                    
+                    <div style="display:flex; gap:5px; margin-bottom:5px;">
+                        <input type="color" id="add-color" value="#0066cc" style="flex:1; height:40px; border:none;">
+                        <input type="text" id="add-color-hex" class="input-field" value="#0066cc" style="flex:2; text-align:center;" oninput="document.getElementById('add-color').value=this.value">
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Accesso rapido colori: 
+                        <span onclick="window.impostaColorePreset('#28a745')" style="background:#28a745; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                        <span onclick="window.impostaColorePreset('#0066cc')" style="background:#0066cc; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                        <span onclick="window.impostaColorePreset('#6f42c1')" style="background:#6f42c1; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                        <span onclick="window.impostaColorePreset('#fd7e14')" style="background:#fd7e14; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                        <span onclick="window.impostaColorePreset('#e83e8c')" style="background:#e83e8c; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                        <span onclick="window.impostaColorePreset('#dc3545')" style="background:#dc3545; width:15px; height:15px; display:inline-block; border-radius:50%; cursor:pointer; margin-left:4px;"></span>
+                    </div>
+
+                    <select id="add-type" class="input-field" style="margin-bottom:10px;" onchange="document.getElementById('add-module-opts').style.display = this.value==='module'?'block':'none'">
+                        <option value="link">Link Esterno / URL</option>
+                        <option value="onclick">Funzione personalizzata (JS)</option>
+                        <option value="module">Modulo Interno Dinamico</option>
+                    </select>
+                    
+                    <input type="text" id="add-link-val" class="input-field" placeholder="URL o stringa JS o Nome Modulo" style="margin-bottom:10px;">
+
+                    <div id="add-module-opts" style="display:none; margin-bottom:10px;">
+                        <label><input type="checkbox" id="add-split"> Diviso in modulo.js e ui_modulo.js?</label>
+                    </div>
+
+                    <div style="background:var(--surface-hover); padding:10px; border-radius:8px; margin-bottom:15px;">
+                        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:5px;">Visibilità:</label>
+                        <label style="display:block; font-size:13px; margin-bottom:4px;"><input type="checkbox" class="chk-cond" value="admin"> Solo Admin</label>
+                        <label style="display:block; font-size:13px; margin-bottom:4px;"><input type="checkbox" class="chk-cond" value="vip"> VIP</label>
+                        <label style="display:block; font-size:13px; margin-bottom:4px;"><input type="checkbox" class="chk-cond" value="collab"> Collaboratori</label>
+                        <label style="display:block; font-size:13px;"><input type="checkbox" class="chk-cond" value="tutti"> Tutti (Pubblica)</label>
+                    </div>
+
+                    <div style="background:var(--surface-hover); padding:10px; border-radius:8px; margin-bottom:15px;">
+                        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:5px;">Nascondi comunque a (es. per evitare doppioni tra versione lite e completa):</label>
+                        <label style="display:block; font-size:13px; margin-bottom:4px;"><input type="checkbox" class="chk-excl" value="vip"> Nascondi ai VIP</label>
+                        <label style="display:block; font-size:13px; margin-bottom:4px;"><input type="checkbox" class="chk-excl" value="collab"> Nascondi ai Collaboratori</label>
+                        <label style="display:block; font-size:13px;"><input type="checkbox" class="chk-excl" value="admin"> Nascondi agli Admin</label>
+                    </div>
+
+
+                    <button class="btn-modal" style="background:var(--success); color:white;" onclick="window.salvaAppConfig()"><i class="fa-solid fa-cloud-arrow-up"></i> Salva su GitHub</button>
+                </div>
+            </div>
+
+            <div id="modal-edit-list" class="modal-overlay" onclick="window.chiudiSuSfondo(event, 'modal-edit-list')">
+                <div class="modal-content">
+                    <h2>Modifica / Elimina Icone</h2>
+                    <div id="edit-list-container" style="max-height:60vh; overflow-y:auto; margin-bottom:20px;"></div>
+                </div>
+            </div>
+            
+            <div id="modal-reorder-app" class="modal-overlay" onclick="window.chiudiSuSfondo(event, 'modal-reorder-app')">
+                <div class="modal-content">
+                    <h2>Riordina Layout</h2>
+                    <div id="reorder-list" style="max-height:60vh; overflow-y:auto; margin-bottom:20px;"></div>
+                    <button class="btn-modal" style="background:var(--success); color:white;" onclick="window.salvaRiordinoGitHub()"><i class="fa-solid fa-cloud-arrow-up"></i> Salva Layout su GitHub</button>
+                </div>
+            </div>
+            
+            <div id="modal-sposta-cartella" class="modal-overlay" onclick="window.chiudiSuSfondo(event, 'modal-sposta-cartella')">
+                <div class="modal-content">
+                    <h2 style="margin-top: 0; color: var(--primary);">Sposta in Raccolta</h2>
+                    <input type="hidden" id="sposta-app-id">
+                    <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:8px;">Seleziona posizione:</label>
+                    <select id="sposta-folder-select" class="input-field" style="margin-bottom:10px;" onchange="if(this.value==='new') document.getElementById('sposta-new-folder').style.display='block'; else document.getElementById('sposta-new-folder').style.display='none';">
+                    </select>
+                    <input type="text" id="sposta-new-folder" class="input-field" placeholder="Nome nuova raccolta" style="display:none; margin-bottom:10px;">
+                    
+                    <button class="btn-modal" style="background:var(--success); color:white;" onclick="window.salvaSpostamentoCartella()"><i class="fa-solid fa-check"></i> Conferma Spostamento</button>
+                </div>
+            </div>`;
 
 const stile = document.createElement('style');
 stile.textContent = CSS_BASE + CSS_EXTRA;
 document.head.appendChild(stile);
 document.getElementById('view-loading').insertAdjacentHTML('afterend', HTML);
+document.body.insertAdjacentHTML('beforeend', MODALI_ICONE);
 
 const $ = (id) => document.getElementById(id);
 const val = (id) => $(id).value.trim();
@@ -410,6 +492,7 @@ window.caricaAppsConfig = async () => {
 window.eseguiAzioneApp = async (appId) => {
     const appConfig = window.DYNAMIC_APPS.find(a => a.id === appId);
     if (!appConfig || !auth.currentUser) return;
+    if (appConfig.onclick) { new Function(appConfig.onclick)(); return; }
     if (appConfig.href) { window.location.href = appConfig.href; return; }
     if (appId === 'accessi') return window.apriGestioneAccessi();
 
@@ -446,7 +529,12 @@ window.eseguiAzioneApp = async (appId) => {
 
 const visibile = (a) => {
     const c = a.conditions || [a.condition].filter(Boolean);
-    return isAdmin || !c.length || c.includes('tutti');
+    const x = a.excludeConditions || [];
+    const ruolo = window.currentUserData.ruolo;
+    const vip = ruolo === 'vip', collab = ruolo === 'collaborator';
+    if (isAdmin) return !x.includes('admin');
+    if ((x.includes('vip') && vip) || (x.includes('collab') && collab)) return false;
+    return !c.length || c.includes('tutti') || (c.includes('vip') && (vip || collab)) || (c.includes('collab') && collab);
 };
 const icone = (a) => `<i class="${a.icon || 'fa-solid fa-link'}"></i>`;
 function creaBottone(a) {
@@ -480,6 +568,219 @@ function disegnaApp() {
     });
     window.sincronizzaBadgeDOM();
 }
+
+// ---------- Gestione icone (da Utility) ----------
+window.salvaGHCreds = () => {
+    localStorage.setItem('gh_pat', document.getElementById('gh-pat').value);
+    localStorage.setItem('gh_repo', document.getElementById('dev-gh-repo').value);
+    alert("Credenziali salvate in locale.");
+};
+
+window.pushToGitHub = async (dataArray) => {
+    const pat = localStorage.getItem('gh_pat'); const repo = localStorage.getItem('gh_repo');
+    if(!pat || !repo) { alert("Inserisci prima PAT e Repo nelle impostazioni."); return false; }
+    
+    const url = `https://api.github.com/repos/${repo}/contents/assets/apps.json`;
+    let sha = null;
+    try {
+        const r = await fetch(url, { headers: { "Authorization": `token ${pat}` } });
+        if(r.ok) { const d = await r.json(); sha = d.sha; }
+    } catch(e) {}
+
+    const content = btoa(unescape(encodeURIComponent(JSON.stringify(dataArray, null, 4))));
+    const body = { message: "Update apps.json via App Admin", content: content, branch: "main" };
+    if(sha) body.sha = sha;
+
+    try {
+        const p = await fetch(url, { method: "PUT", headers: { "Authorization": `token ${pat}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if(p.ok) { window.DYNAMIC_APPS = dataArray; disegnaApp(); alert("Salvataggio completato!"); return true; }
+        else { alert("Errore durante il caricamento su GitHub."); return false; }
+    } catch(e) { alert("Errore di rete."); return false; }
+};
+
+window.impostaColorePreset = (hex) => {
+    document.getElementById('add-color').value = hex;
+    document.getElementById('add-color-hex').value = hex;
+};
+
+window.apriModalAddApp = () => {
+    document.getElementById('modal-app-title').innerText = "Aggiungi Icona";
+    document.getElementById('edit-original-id').value = "";
+    document.getElementById('add-id').value = "";
+    document.getElementById('add-label').value = "";
+    document.getElementById('add-icon').value = "";
+    document.getElementById('add-color').value = "#0066cc";
+    document.getElementById('add-color-hex').value = "#0066cc";
+    document.getElementById('add-type').value = "link";
+    document.getElementById('add-link-val').value = "";
+    document.getElementById('add-split').checked = false;
+    document.querySelectorAll('.chk-cond').forEach(c => c.checked = false);
+    document.querySelectorAll('.chk-excl').forEach(c => c.checked = false);
+    document.getElementById('add-module-opts').style.display = 'none';
+    window.apriModal('modal-add-app');
+};
+
+window.apriModalEditApp = (appId) => {
+    const app = window.DYNAMIC_APPS.find(a => a.id === appId);
+    if(!app) return;
+    document.getElementById('modal-app-title').innerText = "Modifica Icona";
+    document.getElementById('edit-original-id').value = app.id;
+    document.getElementById('add-id').value = app.id;
+    document.getElementById('add-label').value = app.label;
+    document.getElementById('add-icon').value = app.icon || '';
+    const col = app.defaultColor || '#0066cc';
+    document.getElementById('add-color').value = col;
+    document.getElementById('add-color-hex').value = col;
+    
+    if(app.href) { document.getElementById('add-type').value = 'link'; document.getElementById('add-link-val').value = app.href; }
+    else if(app.onclick) { document.getElementById('add-type').value = 'onclick'; document.getElementById('add-link-val').value = app.onclick; }
+    else if(app.isModule) { document.getElementById('add-type').value = 'module'; document.getElementById('add-link-val').value = app.moduleName; document.getElementById('add-split').checked = !!app.splitModule; }
+    
+    document.getElementById('add-module-opts').style.display = (app.isModule?'block':'none');
+    
+    const conds = app.conditions || [app.condition].filter(Boolean);
+    document.querySelectorAll('.chk-cond').forEach(c => { c.checked = conds.includes(c.value); });
+    
+    const excls = app.excludeConditions || [];
+    document.querySelectorAll('.chk-excl').forEach(c => { c.checked = excls.includes(c.value); });
+    
+    window.chiudiModal('modal-edit-list');
+    window.apriModal('modal-add-app');
+};
+
+window.apriModalEditListApp = () => {
+    const cont = document.getElementById('edit-list-container');
+    cont.innerHTML = window.DYNAMIC_APPS.map((a, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--surface-hover); border-radius:8px; margin-bottom:5px;">
+            <span><i class="${a.icon}" style="color:${a.defaultColor}; margin-right:10px;"></i> ${a.label}</span>
+            <div style="display:flex; gap:5px;">
+                <button class="btn-modal" style="background:#0066cc; color:white; padding:5px 10px; font-size:12px;" onclick="window.apriModalEditApp('${a.id}')"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn-modal" style="background:var(--danger); color:white; padding:5px 10px; font-size:12px;" onclick="window.eliminaApp('${a.id}')"><i class="fa-solid fa-trash"></i></button>
+            </div>
+        </div>
+    `).join('');
+    window.apriModal('modal-edit-list');
+};
+
+window.eliminaApp = async (appId) => {
+    if(!confirm("Confermi l'eliminazione di questa icona?")) return;
+    let currentApps = [...window.DYNAMIC_APPS].filter(a => a.id !== appId);
+    if(await window.pushToGitHub(currentApps)) window.chiudiModal('modal-edit-list');
+};
+
+window.salvaAppConfig = async () => {
+    const originalId = document.getElementById('edit-original-id').value;
+    const id = document.getElementById('add-id').value.trim();
+    if(!id) return alert("Inserisci un ID univoco.");
+    
+    const checkedConds = Array.from(document.querySelectorAll('.chk-cond:checked')).map(c => c.value);
+    const checkedExcl = Array.from(document.querySelectorAll('.chk-excl:checked')).map(c => c.value);
+    
+    let appObj = {
+        id: id,
+        label: document.getElementById('add-label').value,
+        icon: document.getElementById('add-icon').value,
+        defaultColor: document.getElementById('add-color').value,
+        conditions: checkedConds,
+        excludeConditions: checkedExcl
+    };
+    
+    const type = document.getElementById('add-type').value;
+    const val = document.getElementById('add-link-val').value;
+    if(type === 'link') appObj.href = val;
+    else if(type === 'onclick') appObj.onclick = val;
+    else if(type === 'module') {
+        appObj.isModule = true;
+        appObj.moduleId = id;
+        appObj.moduleName = val;
+        appObj.splitModule = document.getElementById('add-split').checked;
+    }
+    
+    let currentApps = [...window.DYNAMIC_APPS];
+    if(originalId) {
+        const idx = currentApps.findIndex(a => a.id === originalId);
+        if(idx !== -1) {
+            if (currentApps[idx].folder) appObj.folder = currentApps[idx].folder;
+            currentApps[idx] = appObj;
+        } else currentApps.push(appObj);
+    } else {
+        currentApps.push(appObj);
+    }
+    
+    if(await window.pushToGitHub(currentApps)) window.chiudiModal('modal-add-app');
+};
+
+window.apriModalReorderApp = () => {
+    const cont = document.getElementById('reorder-list');
+    cont.innerHTML = window.DYNAMIC_APPS.map((a, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:var(--surface-hover); border-radius:8px; margin-bottom:5px;">
+            <span style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+                <i class="${a.icon}" style="color:${a.defaultColor};"></i> 
+                ${a.label}
+                ${a.folder ? `<span style="font-size:10px; background:var(--primary); color:white; padding:2px 6px; border-radius:10px;"><i class="fa-solid fa-folder"></i> ${a.folder}</span>` : ''}
+            </span>
+            <div style="display:flex; gap:5px;">
+                <button class="btn-modal" style="background:#17a2b8; color:white; padding:5px 10px; font-size:12px; margin:0; width:auto;" onclick="window.apriSpostaInCartella('${a.id}')" title="Gestisci Raccolta"><i class="fa-solid fa-folder-open"></i></button>
+                <button onclick="window.spostaApp(${i}, -1)" style="padding:5px 10px; border-radius:4px; background:var(--surface); border:1px solid gray;">▲</button>
+                <button onclick="window.spostaApp(${i}, 1)" style="padding:5px 10px; border-radius:4px; background:var(--surface); border:1px solid gray;">▼</button>
+            </div>
+        </div>
+    `).join('');
+    window.apriModal('modal-reorder-app');
+};
+
+window.spostaApp = (index, dir) => {
+    if(index + dir < 0 || index + dir >= window.DYNAMIC_APPS.length) return;
+    let temp = window.DYNAMIC_APPS[index];
+    window.DYNAMIC_APPS[index] = window.DYNAMIC_APPS[index+dir];
+    window.DYNAMIC_APPS[index+dir] = temp;
+    window.apriModalReorderApp();
+};
+
+window.salvaRiordinoGitHub = async () => { if(await window.pushToGitHub(window.DYNAMIC_APPS)) window.chiudiModal('modal-reorder-app'); };
+
+window.apriSpostaInCartella = (appId) => {
+    const app = window.DYNAMIC_APPS.find(a => a.id === appId);
+    if(!app) return;
+    document.getElementById('sposta-app-id').value = appId;
+    
+    const folders = [...new Set(window.DYNAMIC_APPS.map(a => a.folder).filter(Boolean))];
+    const select = document.getElementById('sposta-folder-select');
+    select.innerHTML = '<option value="">Main (Pagina Principale)</option>';
+    folders.forEach(f => {
+        select.insertAdjacentHTML('beforeend', `<option value="${f}">${f}</option>`);
+    });
+    select.insertAdjacentHTML('beforeend', '<option value="new">+ Nuova Raccolta al momento...</option>');
+    
+    select.value = (app.folder && folders.includes(app.folder)) ? app.folder : "";
+    document.getElementById('sposta-new-folder').style.display = 'none';
+    document.getElementById('sposta-new-folder').value = '';
+    
+    window.apriModal('modal-sposta-cartella');
+};
+
+window.salvaSpostamentoCartella = async () => {
+    const appId = document.getElementById('sposta-app-id').value;
+    let folder = document.getElementById('sposta-folder-select').value;
+    
+    if (folder === 'new') {
+        folder = document.getElementById('sposta-new-folder').value.trim();
+        if (!folder) return alert("Inserisci il nome della nuova raccolta.");
+    }
+    
+    const appIndex = window.DYNAMIC_APPS.findIndex(a => a.id === appId);
+    if (appIndex > -1) {
+        if (folder === "") delete window.DYNAMIC_APPS[appIndex].folder;
+        else window.DYNAMIC_APPS[appIndex].folder = folder;
+        
+        if(await window.pushToGitHub(window.DYNAMIC_APPS)) {
+            window.chiudiModal('modal-sposta-cartella');
+            window.apriModalReorderApp();
+            disegnaApp();
+        }
+    }
+};
+
 
 // ---------- Accesso ----------
 let registrazione = false;
@@ -534,6 +835,7 @@ onAuthStateChanged(auth, async (user) => {
         const d = snap.data() || {};
         if (d.blocked) { await signOut(auth); return messaggio('Account bloccato dall’amministratore.'); }
         await setDoc(ref, { email: user.email, lastLogin: Date.now() }, { merge: true });
+        isAdmin = isAdmin || d.ruolo === 'admin';
         mostraNome(d);
         if (!d.firstName || !d.lastName) apri('m-dati');
     } catch (e) { console.warn('Profilo non leggibile:', e); }
@@ -541,6 +843,9 @@ onAuthStateChanged(auth, async (user) => {
     $('password').value = '';
     window.currentUserData = { ...profilo, nome: profilo.firstName, cognome: profilo.lastName, email: user.email };
     await window.caricaAppsConfig();
+    $('admin-settings-panel').hidden = !isAdmin;
+    $('gh-pat').value = localStorage.getItem('gh_pat') || '';
+    $('dev-gh-repo').value = localStorage.getItem('gh_repo') || '';
     disegnaApp();
     vista(true);
 });
