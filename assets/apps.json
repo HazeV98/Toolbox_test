@@ -1,78 +1,71 @@
 [
- {
-  "id": "calendar",
-  "label": "Calendario",
-  "icon": "fa-solid fa-calendar-days",
-  "defaultColor": "#d93025",
-  "splitModule": false
- },
- {
-  "id": "app_container",
-  "label": "App",
-  "icon": "fa-solid fa-shapes",
-  "defaultColor": "#7b4fc9",
-  "splitModule": false
- },
- {
-  "id": "list",
-  "label": "Liste",
-  "icon": "fa-solid fa-list-check",
-  "defaultColor": "#0f9d58",
-  "splitModule": false
- },
- {
-  "id": "actv",
-  "label": "Orari Actv",
-  "icon": "fa-solid fa-ship",
-  "defaultColor": "#0066cc",
-  "splitModule": false
- },
- {
-  "id": "passwords",
-  "label": "Password",
-  "icon": "fa-solid fa-key",
-  "defaultColor": "#b06a00",
-  "splitModule": false
- },
- {
-  "id": "notes",
-  "label": "Note segrete",
-  "icon": "fa-solid fa-note-sticky",
-  "defaultColor": "#455a64",
-  "splitModule": false
- },
- {
-  "id": "links",
-  "label": "Siti utili",
-  "icon": "fa-solid fa-link",
-  "defaultColor": "#00838f",
-  "splitModule": false
- },
- {
-  "id": "contacts",
-  "label": "Numeri utili",
-  "icon": "fa-solid fa-phone",
-  "defaultColor": "#c2185b",
-  "splitModule": false
- },
- {
-  "id": "admin",
-  "label": "Admin",
-  "icon": "fa-solid fa-shield-halved",
-  "defaultColor": "#e8710a",
-  "splitModule": false,
-  "conditions": [
-   "admin"
-  ]
- },
- {
-  "id": "accessi",
-  "label": "Gestione accessi",
-  "icon": "fa-solid fa-users-gear",
-  "defaultColor": "#5f6368",
-  "splitModule": false,
-  "conditions": [
-   "admin"
-  ]
- }
+    {
+        "id": "calendar",
+        "label": "Calendario",
+        "icon": "fa-solid fa-calendar-days",
+        "defaultColor": "#d93025",
+        "splitModule": false
+    },
+    {
+        "id": "list",
+        "label": "Liste",
+        "icon": "fa-solid fa-list-check",
+        "defaultColor": "#0f9d58",
+        "splitModule": false
+    },
+    {
+        "id": "actv",
+        "label": "Orari Actv",
+        "icon": "fa-solid fa-ship",
+        "defaultColor": "#0066cc",
+        "splitModule": false
+    },
+    {
+        "id": "passwords",
+        "label": "Password",
+        "icon": "fa-solid fa-key",
+        "defaultColor": "#b06a00",
+        "splitModule": false
+    },
+    {
+        "id": "notes",
+        "label": "Note segrete",
+        "icon": "fa-solid fa-note-sticky",
+        "defaultColor": "#455a64",
+        "splitModule": false
+    },
+    {
+        "id": "links",
+        "label": "Siti utili",
+        "icon": "fa-solid fa-link",
+        "defaultColor": "#00838f",
+        "splitModule": false
+    },
+    {
+        "id": "contacts",
+        "label": "Numeri utili",
+        "icon": "fa-solid fa-phone",
+        "defaultColor": "#c2185b",
+        "splitModule": false
+    },
+    {
+        "id": "admin",
+        "label": "Admin",
+        "icon": "fa-solid fa-shield-halved",
+        "defaultColor": "#e8710a",
+        "splitModule": false,
+        "conditions": [
+            "admin"
+        ]
+    },
+    {
+        "id": "accessi",
+        "label": "Gestione accessi",
+        "icon": "fa-solid fa-users-gear",
+        "defaultColor": "#5f6368",
+        "splitModule": false,
+        "conditions": [
+            "admin"
+        ]
+    }
 ]
