@@ -69,11 +69,15 @@
         "id": "accessi",
         "label": "Gestione accessi",
         "icon": "fa-solid fa-users-gear",
-        "defaultColor": "#5f6368",
-        "splitModule": false,
+        "defaultColor": "#dc3545",
         "conditions": [
             "admin"
-        ]
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "accessi",
+        "moduleName": "meteo",
+        "splitModule": false
     },
     {
         "id": "meteo",
