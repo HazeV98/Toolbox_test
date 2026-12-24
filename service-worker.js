@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toolbox-cache-v20';
+const CACHE_NAME = 'toolbox-cache-v21';
 
 const urlsToCache = [
     './',
@@ -9,16 +9,16 @@ const urlsToCache = [
     './moduli/index.js',
     './moduli/ponte.js',
     './moduli/admin.js',
-    './moduli/calendar.js',
-    './moduli/contacts.js',
-    './moduli/links.js',
-    './moduli/list.js',
+    './moduli/calendario.js',
+    './moduli/contatti.js',
+    './moduli/link.js',
+    './moduli/liste.js',
     './moduli/meteo.js',
     './moduli/migraine.js',
-    './moduli/notes.js',
+    './moduli/note.js',
     './moduli/orari.js',
-    './moduli/passwords.js',
-    './moduli/sensors.js'
+    './moduli/password.js',
+    './moduli/strumenti.js'
 ];
 
 self.addEventListener('install', event => {
