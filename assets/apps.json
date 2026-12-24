@@ -42,10 +42,17 @@
         "splitModule": false
     },
     {
-        "id": "passwords",
+        "id": "password",
         "label": "Password",
         "icon": "fa-solid fa-key",
         "defaultColor": "#fd7e14",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "password",
+        "moduleName": "password",
         "splitModule": false
     },
     {
