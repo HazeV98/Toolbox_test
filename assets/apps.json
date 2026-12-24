@@ -14,10 +14,17 @@
         "splitModule": false
     },
     {
-        "id": "actv",
+        "id": "orari",
         "label": "Orari Actv",
         "icon": "fa-solid fa-ship",
         "defaultColor": "#0066cc",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "orari",
+        "moduleName": "orari",
         "splitModule": false
     },
     {
