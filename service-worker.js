@@ -1,12 +1,24 @@
-const CACHE_NAME = 'toolbox-cache-v18';
+const CACHE_NAME = 'toolbox-cache-v20';
 
 const urlsToCache = [
     './',
     './index.html',
+    './manifest.json',
+    './assets/icon.svg',
+    './assets/apps.json',
     './moduli/index.js',
-    './moduli/orari.js',
+    './moduli/ponte.js',
+    './moduli/admin.js',
+    './moduli/calendar.js',
+    './moduli/contacts.js',
+    './moduli/links.js',
+    './moduli/list.js',
     './moduli/meteo.js',
-    './assets/icon.svg'
+    './moduli/migraine.js',
+    './moduli/notes.js',
+    './moduli/orari.js',
+    './moduli/passwords.js',
+    './moduli/sensors.js'
 ];
 
 self.addEventListener('install', event => {
@@ -42,6 +54,22 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
     if (event.request.url.includes('firestore') || event.request.url.includes('identitytoolkit') || event.request.url.includes('google.com')) {
         return; 
+    }
+
+    // apps.json: prima la rete (le icone cambiano), la copia salvata se sei offline
+    if (event.request.url.includes('/assets/apps.json')) {
+        event.respondWith(
+            fetch(event.request)
+                .then(response => {
+                    if (response.ok) {
+                        const copia = response.clone();
+                        event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put('./assets/apps.json', copia)));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match('./assets/apps.json'))
+        );
+        return;
     }
 
     event.respondWith(
