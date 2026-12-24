@@ -102,6 +102,13 @@
         "label": "Emicrania",
         "icon": "fa-solid fa-head-side-virus",
         "defaultColor": "#6f42c1",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "migraine",
+        "moduleName": "migraine",
         "splitModule": false
     },
     {
