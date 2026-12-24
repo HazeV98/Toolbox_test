@@ -42,13 +42,6 @@
         "splitModule": false
     },
     {
-        "id": "links",
-        "label": "Siti utili",
-        "icon": "fa-solid fa-link",
-        "defaultColor": "#28a745",
-        "splitModule": false
-    },
-    {
         "id": "contacts",
         "label": "Numeri utili",
         "icon": "fa-solid fa-phone",
@@ -56,27 +49,10 @@
         "splitModule": false
     },
     {
-        "id": "admin",
-        "label": "Admin",
-        "icon": "fa-solid fa-shield-halved",
-        "defaultColor": "#dc3545",
-        "splitModule": false,
-        "conditions": [
-            "admin"
-        ]
-    },
-    {
-        "id": "accessi",
-        "label": "Gestione accessi",
-        "icon": "fa-solid fa-users-gear",
-        "defaultColor": "#dc3545",
-        "conditions": [
-            "admin"
-        ],
-        "excludeConditions": [],
-        "isModule": true,
-        "moduleId": "accessi",
-        "moduleName": "accessi",
+        "id": "links",
+        "label": "Siti utili",
+        "icon": "fa-solid fa-link",
+        "defaultColor": "#28a745",
         "splitModule": false
     },
     {
@@ -106,5 +82,30 @@
         "icon": "fa-solid fa-screwdriver-wrench",
         "defaultColor": "#fd7e14",
         "splitModule": false
+    },
+    {
+        "id": "accessi",
+        "label": "Gestione accessi",
+        "icon": "fa-solid fa-users-gear",
+        "defaultColor": "#dc3545",
+        "conditions": [
+            "admin"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "accessi",
+        "moduleName": "accessi",
+        "splitModule": false,
+        "folder": "Admin"
+    },
+    {
+        "id": "admin",
+        "label": "Admin",
+        "icon": "fa-solid fa-shield-halved",
+        "defaultColor": "#dc3545",
+        "splitModule": false,
+        "conditions": [
+            "admin"
+        ]
     }
 ]
