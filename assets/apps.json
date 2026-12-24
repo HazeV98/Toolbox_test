@@ -1,9 +1,16 @@
 [
     {
-        "id": "calendar",
+        "id": "calendario",
         "label": "Calendario",
         "icon": "fa-solid fa-calendar-days",
         "defaultColor": "#0066cc",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "calendario",
+        "moduleName": "calendario",
         "splitModule": false
     },
     {
