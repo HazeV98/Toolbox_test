@@ -14,10 +14,17 @@
         "splitModule": false
     },
     {
-        "id": "list",
+        "id": "liste",
         "label": "Liste",
         "icon": "fa-solid fa-list-check",
         "defaultColor": "#28a745",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "liste",
+        "moduleName": "liste",
         "splitModule": false
     },
     {
