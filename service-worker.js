@@ -3,9 +3,7 @@ const CACHE_NAME = 'toolbox-cache-v16';
 const urlsToCache = [
     './',
     './index.html',
-    './css/style.css',
-    './js/app.js',
-    './js/firebase-init.js',
+    './moduli/index.js',
     './assets/icon.svg'
 ];
 
