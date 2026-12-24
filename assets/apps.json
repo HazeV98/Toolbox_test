@@ -70,10 +70,17 @@
         "splitModule": false
     },
     {
-        "id": "contacts",
+        "id": "contatti",
         "label": "Numeri utili",
         "icon": "fa-solid fa-phone",
         "defaultColor": "#e83e8c",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "contatti",
+        "moduleName": "contatti",
         "splitModule": false
     },
     {
