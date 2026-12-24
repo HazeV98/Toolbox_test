@@ -103,10 +103,14 @@
         "label": "Admin",
         "icon": "fa-solid fa-shield-halved",
         "defaultColor": "#dc3545",
-        "splitModule": false,
         "conditions": [
             "admin"
         ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "admin",
+        "moduleName": "admin",
+        "splitModule": false,
         "folder": "Admin"
     }
 ]
