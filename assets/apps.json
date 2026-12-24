@@ -126,10 +126,17 @@
         "splitModule": false
     },
     {
-        "id": "sensors",
+        "id": "strumenti",
         "label": "Strumenti",
         "icon": "fa-solid fa-screwdriver-wrench",
         "defaultColor": "#fd7e14",
+        "conditions": [
+            "tutti"
+        ],
+        "excludeConditions": [],
+        "isModule": true,
+        "moduleId": "strumenti",
+        "moduleName": "strumenti",
         "splitModule": false
     },
     {
