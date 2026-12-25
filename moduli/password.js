@@ -556,7 +556,7 @@ export function init(container) {
 
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
-:where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
+:where(.tb-password input:not([type=checkbox],[type=radio],[type=color],[type=range]),.tb-password select,.tb-password textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
 .loader:where(.tb-password,.tb-password *){border: 4px solid rgba(150, 150, 150, 0.2); border-top: 4px solid var(--accent-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-top: 1rem;}
 @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .input-select:where(.tb-password,.tb-password *){width: 100%; padding: 0.8rem; border: 1px solid var(--text-secondary); border-radius: 8px; background: transparent; color: var(--text-primary); font-family: inherit;}
@@ -646,7 +646,10 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
 
 .tb-corpo{flex:1;overflow-y:auto;min-height:0}
 .tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important}
-.tb-corpo :is([class$="-header"],.cal-header)>:last-child:not(:first-child),.tb-corpo :is([class$="-header"])>button:only-child{margin-left:auto}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header){border:0!important;padding:0!important;margin:0 0 12px!important}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>:last-child:not(:first-child),.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>button:only-child{margin-left:auto}
+.tb-password .icon-btn,.icon-btn.tb-password,.tb-password .list-options-btn,.list-options-btn.tb-password,.tb-password .btn-copy-contact,.btn-copy-contact.tb-password,.tb-password .btn-action-contact,.btn-action-contact.tb-password,.tb-password .btn-delete-contact,.btn-delete-contact.tb-password{width:44px!important;height:44px!important;min-width:44px;flex:0 0 44px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.tb-password .icon-btn.hidden,.icon-btn.hidden.tb-password{display:none!important}
 `;
 let finestra, parti = [], primaDi, osservatore;
 

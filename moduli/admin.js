@@ -286,7 +286,7 @@ export function init(container) {
 
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
-:where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
+:where(.tb-admin input:not([type=checkbox],[type=radio],[type=color],[type=range]),.tb-admin select,.tb-admin textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
 @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .hidden:where(.tb-admin,.tb-admin *){display: none !important;}
 .modal-overlay:where(.tb-admin,.tb-admin *){position: fixed !important; inset: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.68); display: flex !important; align-items: center; justify-content: center; z-index: 2000; opacity: 1; transition: opacity 0.3s ease; backdrop-filter: blur(8px); padding: 1rem; overflow-y: auto;}
@@ -336,7 +336,10 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
 
 .tb-corpo{flex:1;overflow-y:auto;min-height:0}
 .tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important}
-.tb-corpo :is([class$="-header"],.cal-header)>:last-child:not(:first-child),.tb-corpo :is([class$="-header"])>button:only-child{margin-left:auto}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header){border:0!important;padding:0!important;margin:0 0 12px!important}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>:last-child:not(:first-child),.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>button:only-child{margin-left:auto}
+.tb-admin .icon-btn,.icon-btn.tb-admin,.tb-admin .list-options-btn,.list-options-btn.tb-admin,.tb-admin .btn-copy-contact,.btn-copy-contact.tb-admin,.tb-admin .btn-action-contact,.btn-action-contact.tb-admin,.tb-admin .btn-delete-contact,.btn-delete-contact.tb-admin{width:44px!important;height:44px!important;min-width:44px;flex:0 0 44px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.tb-admin .icon-btn.hidden,.icon-btn.hidden.tb-admin{display:none!important}
 `;
 let finestra, parti = [], primaDi, osservatore;
 

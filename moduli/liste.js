@@ -424,7 +424,7 @@ export function init(container) {
 
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
-:where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
+:where(.tb-liste input:not([type=checkbox],[type=radio],[type=color],[type=range]),.tb-liste select,.tb-liste textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
 @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .input-select:where(.tb-liste,.tb-liste *){width: 100%; padding: 0.8rem; border: 1px solid var(--text-secondary); border-radius: 8px; background: transparent; color: var(--text-primary); font-family: inherit;}
 .btn:where(.tb-liste,.tb-liste *){flex: 1; padding: 0.8rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: opacity 0.2s, transform 0.1s;}
@@ -508,7 +508,10 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
 
 .tb-corpo{flex:1;overflow-y:auto;min-height:0}
 .tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important}
-.tb-corpo :is([class$="-header"],.cal-header)>:last-child:not(:first-child),.tb-corpo :is([class$="-header"])>button:only-child{margin-left:auto}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header){border:0!important;padding:0!important;margin:0 0 12px!important}
+.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>:last-child:not(:first-child),.tb-corpo :is(.contacts-header,.links-header,.notes-header,.pwd-header,.sensors-header,.list-header,.cal-header)>button:only-child{margin-left:auto}
+.tb-liste .icon-btn,.icon-btn.tb-liste,.tb-liste .list-options-btn,.list-options-btn.tb-liste,.tb-liste .btn-copy-contact,.btn-copy-contact.tb-liste,.tb-liste .btn-action-contact,.btn-action-contact.tb-liste,.tb-liste .btn-delete-contact,.btn-delete-contact.tb-liste{width:44px!important;height:44px!important;min-width:44px;flex:0 0 44px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.tb-liste .icon-btn.hidden,.icon-btn.hidden.tb-liste{display:none!important}
 `;
 let finestra, parti = [], primaDi, osservatore;
 
