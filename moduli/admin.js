@@ -1,4 +1,4 @@
-import { isAdmin } from './ponte.js';
+let isAdmin = false;
 
 export function init(container) {
     if (!isAdmin) {
@@ -288,7 +288,92 @@ export function init(container) {
     });
 }
 
+// ---------- Finestra del modulo (stile e lanciatore) ----------
+const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
+.tb-finestra{width:min(960px,calc(100vw - 20px))!important;max-width:960px!important;height:92dvh;max-height:92dvh!important;display:flex;flex-direction:column;box-sizing:border-box;padding:16px!important;transform:none!important;animation:none!important;backdrop-filter:none!important}
+.tb-testa{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tb-corpo{flex:1;overflow:auto;min-height:0}
+:where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
+@keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.hidden:where(.tb-admin,.tb-admin *){display: none !important;}
+.modal-overlay:where(.tb-admin,.tb-admin *){position: fixed !important; inset: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.68); display: flex !important; align-items: center; justify-content: center; z-index: 2000; opacity: 1; transition: opacity 0.3s ease; backdrop-filter: blur(8px); padding: 1rem; overflow-y: auto;}
+.modal-overlay.hidden:where(.tb-admin,.tb-admin *){opacity: 0; pointer-events: none; display: none !important;}
+.modal-content:where(.tb-admin,.tb-admin *){background: var(--surface-color); width: min(92vw, 500px); max-width: 500px; max-height: 90vh; overflow-y: auto; border-radius: var(--border-radius); padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); transform: translateY(0); transition: transform 0.3s ease;}
+.modal-overlay.hidden .modal-content:where(.tb-admin,.tb-admin *){transform: translateY(20px);}
+.modal-header:where(.tb-admin,.tb-admin *){display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(150,150,150,0.2); padding-bottom: 0.8rem; position: sticky; top: -1.5rem; background: var(--surface-color); z-index: 2;}
+.module-wrapper:where(.tb-admin,.tb-admin *){background: var(--surface-color); padding: 1.5rem; border-radius: var(--border-radius); box-shadow: var(--shadow); min-height: 60vh;}
+[data-theme="dark"] .module-wrapper:where(.tb-admin,.tb-admin *),[data-theme="dark"] .modal-content:where(.tb-admin,.tb-admin *){background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(8, 15, 30, 0.95)); color: var(--text-primary); border-color: var(--border-soft);}
+.module-wrapper:where(.tb-admin,.tb-admin *){background: linear-gradient(145deg, rgba(255,255,255,0.96), rgba(248,250,252,0.9)); border: 1px solid var(--border-soft); padding: 1.25rem; border-radius: 24px; box-shadow: 0 22px 45px rgba(15, 23, 42, 0.1); min-height: 70vh; animation: fadeInUp 0.45s ease both; backdrop-filter: blur(14px);}
+.modal-content:where(.tb-admin,.tb-admin *){border: 1px solid var(--border-soft); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);}
+.module-wrapper input:where(.tb-admin,.tb-admin *),.module-wrapper textarea:where(.tb-admin,.tb-admin *),.module-wrapper select:where(.tb-admin,.tb-admin *){transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;}
+.module-wrapper input:where(.tb-admin,.tb-admin *),.module-wrapper textarea:where(.tb-admin,.tb-admin *),.module-wrapper select:where(.tb-admin,.tb-admin *){border-radius: 14px;}
+[data-theme="dark"] .module-wrapper input:where(.tb-admin,.tb-admin *),[data-theme="dark"] .module-wrapper textarea:where(.tb-admin,.tb-admin *),[data-theme="dark"] .module-wrapper select:where(.tb-admin,.tb-admin *){background: rgba(15, 23, 42, 0.82); color: var(--text-primary); border-color: rgba(148, 163, 184, 0.24);}
+.module-wrapper .modal-content:where(.tb-admin,.tb-admin *){animation: fadeInUp 0.35s ease both;}
+.modal-content:where(.tb-admin,.tb-admin *){border: 1px solid var(--border-soft); background: linear-gradient(145deg, rgba(255,255,255,0.97), rgba(248,250,252,0.94)); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18); padding: 1.25rem; backdrop-filter: blur(16px);}
+.modal-header:where(.tb-admin,.tb-admin *){background: transparent; border-bottom: none; margin-bottom: 0.9rem; padding-bottom: 0.2rem; position: static; top: auto;}
+@keyframes fadeInUp{
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@keyframes riseIn{
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@keyframes float{
+    0%,
+    100% {
+        transform: translateY(0px) translateX(0px);
+    }
+    50% {
+        transform: translateY(12px) translateX(8px);
+    }
+}
+.tb-admin .icon-btn,.icon-btn.tb-admin,.tb-admin .list-options-btn,.list-options-btn.tb-admin,.tb-admin .btn-copy-contact,.btn-copy-contact.tb-admin,.tb-admin .btn-action-contact,.btn-action-contact.tb-admin,.tb-admin .btn-delete-contact,.btn-delete-contact.tb-admin{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}`;
+let finestra, parti = [], primaDi, osservatore;
 
-// Lanciatore per index.js
-import { apriModulo } from './ponte.js';
-export const avviaMotoreAdmin = () => apriModulo('admin', 'Admin', init);
+function chiudi() {
+    osservatore.disconnect();
+    // stacca tutto dal documento: niente ID doppi tra moduli, i dati restano vivi
+    parti = [...document.body.children].filter(el => !primaDi.has(el));
+    parti.forEach(el => el.remove());
+}
+
+export async function avviaMotoreAdmin(db, authUtility, datiUtente, admin) {
+    isAdmin = admin;
+    window.__moduliAperti = true;
+    if (!document.getElementById('stile-admin')) {
+        document.head.insertAdjacentHTML('beforeend', `<style id="stile-admin">${STILE}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">`);
+    }
+    primaDi = new Set(document.body.children);
+    osservatore = new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n !== finestra) n.classList?.add('tb-admin'); })));
+    osservatore.observe(document.body, { childList: true });
+    if (finestra) {
+        document.body.append(...parti);
+        finestra.style.display = 'flex';
+        return;
+    }
+    document.body.insertAdjacentHTML('beforeend', `<div id="modal-admin-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content tb-finestra"><div class="tb-testa"><h3 style="margin:0">Admin</h3><button class="icon-btn" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></div><div class="tb-corpo tb-admin"></div></div></div>`);
+    finestra = document.body.lastElementChild;
+    finestra.querySelector('.tb-testa button').onclick = chiudi;
+    try {
+        await init(finestra.querySelector('.tb-corpo'));
+        [...document.body.children].filter(el => !primaDi.has(el) && el !== finestra).forEach(el => el.classList.add('tb-admin'));
+    } catch (e) {
+        console.error(e);
+        chiudi();
+        finestra = null;
+        alert('Errore nell’apertura di Admin.');
+    }
+}

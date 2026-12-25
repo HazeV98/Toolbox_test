@@ -825,7 +825,7 @@ function vista(loggato) {
 onAuthStateChanged(auth, async (user) => {
     profilo = {};
     isAdmin = user?.uid === ADMIN_UID;
-    if (!user && document.querySelector(".tb-finestra")) return location.reload();
+    if (!user && window.__moduliAperti) return location.reload();
     if (!user) {
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         return vista(false);
@@ -927,5 +927,3 @@ su('install-btn', async () => {
     window.__installPrompt = null;
     $('install-btn').classList.remove('visibile');
 });
-
-export { isAdmin };
