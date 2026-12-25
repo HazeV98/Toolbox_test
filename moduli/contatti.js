@@ -538,7 +538,13 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
         transform: translateY(12px) translateX(8px);
     }
 }
-.tb-contatti .icon-btn,.icon-btn.tb-contatti,.tb-contatti .list-options-btn,.list-options-btn.tb-contatti,.tb-contatti .btn-copy-contact,.btn-copy-contact.tb-contatti,.tb-contatti .btn-action-contact,.btn-action-contact.tb-contatti,.tb-contatti .btn-delete-contact,.btn-delete-contact.tb-contatti{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}`;
+.tb-contatti .icon-btn,.icon-btn.tb-contatti,.tb-contatti .list-options-btn,.list-options-btn.tb-contatti,.tb-contatti .btn-copy-contact,.btn-copy-contact.tb-contatti,.tb-contatti .btn-action-contact,.btn-action-contact.tb-contatti,.tb-contatti .btn-delete-contact,.btn-delete-contact.tb-contatti{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.tb-testa{display:flex;justify-content:flex-end;flex:0 0 auto}
+.tb-chiudi{all:unset;box-sizing:border-box;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--primary);cursor:pointer;border-radius:50%}
+.tb-chiudi:focus-visible{outline:3px solid var(--primary)}
+.tb-finestra{padding:8px 12px 12px!important}
+.tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding-left:0!important;padding-right:0!important;padding-top:0!important;margin-top:0!important}
+`;
 let finestra, parti = [], primaDi, osservatore;
 
 function chiudi() {
@@ -562,7 +568,7 @@ export async function avviaMotoreContatti(db, authUtility, datiUtente, admin) {
         finestra.style.display = 'flex';
         return;
     }
-    document.body.insertAdjacentHTML('beforeend', `<div id="modal-contatti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content tb-finestra"><div class="tb-testa"><h3 style="margin:0">Numeri utili</h3><button class="icon-btn" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></div><div class="tb-corpo tb-contatti"></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="modal-contatti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content tb-finestra"><div class="tb-testa"><button class="tb-chiudi" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></div><div class="tb-corpo tb-contatti"></div></div></div>`);
     finestra = document.body.lastElementChild;
     finestra.querySelector('.tb-testa button').onclick = chiudi;
     try {

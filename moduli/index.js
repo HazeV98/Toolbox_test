@@ -239,6 +239,8 @@ input[type="range"] { width: 100%; margin: 10px 0; accent-color: var(--primary);
 
 const CSS_EXTRA = `
 body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2756%27%20height%3D%2796%27%3E%3Cdefs%3E%3Cg%20id%3D%27c%27%20fill%3D%27%233388dd%27%3E%3Cpath%20fill-opacity%3D%27.04%27%20d%3D%27M28%200%2056%2016%2028%2032%200%2016Z%27/%3E%3Cpath%20fill-opacity%3D%27.09%27%20d%3D%27M0%2016%2028%2032V64L0%2048Z%27/%3E%3Cpath%20fill-opacity%3D%27.14%27%20d%3D%27M56%2016%2028%2032V64L56%2048Z%27/%3E%3C/g%3E%3C/defs%3E%3Cuse%20href%3D%27%23c%27%20x%3D%270%27%20y%3D%270%27/%3E%3Cuse%20href%3D%27%23c%27%20x%3D%27-28%27%20y%3D%2748%27/%3E%3Cuse%20href%3D%27%23c%27%20x%3D%2728%27%20y%3D%2748%27/%3E%3Cuse%20href%3D%27%23c%27%20x%3D%27-28%27%20y%3D%27-48%27/%3E%3Cuse%20href%3D%27%23c%27%20x%3D%2728%27%20y%3D%27-48%27/%3E%3C/svg%3E");background-size:56px 96px;background-repeat:repeat}
+#install-btn.visibile{background:none;border:0;box-shadow:none;animation:none;width:auto;min-width:0;margin:0;padding:6px;font-size:26px;color:var(--primary)}
+.folder-grid>div{width:100%;height:100%;min-width:0;min-height:0;color:#fff}
 .icona-head{background:none;border:0;padding:6px;font-size:26px;color:var(--primary);cursor:pointer}
 .saluto{width:100%;margin:0 0 18px;font-size:19px;font-weight:700}
 .riga-utente{display:flex;justify-content:space-between;gap:10px;width:100%;padding:12px;margin-bottom:8px;border:1px solid var(--border-color);border-radius:12px;background:var(--surface);color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
@@ -272,7 +274,7 @@ const HTML = `
   <div class="header">
     <div class="header-side">${icona('btn-profilo', 'fa-circle-user', 'Profilo')}</div>
     <h2>${NOME_APP}</h2>
-    <div class="header-side right"><button id="install-btn"><i class="fa-solid fa-download"></i> Installa</button>${icona('btn-impostazioni', 'fa-gear', 'Impostazioni')}</div>
+    <div class="header-side right"><button id="install-btn" aria-label="Installa app"><i class="fa-solid fa-download"></i></button>${icona('btn-impostazioni', 'fa-gear', 'Impostazioni')}</div>
   </div>
   <div class="scroll-area"><p id="saluto" class="saluto"></p><div id="app-container" class="app-grid"></div></div>
 </div>
@@ -559,7 +561,7 @@ function disegnaApp() {
         if (!cartelle[a.folder]) {
             const btn = document.createElement('div');
             btn.className = 'app-btn';
-            btn.innerHTML = `<div class="app-icon folder-grid" style="background:var(--surface);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:8px"></div><div class="app-label">${a.folder}</div>`;
+            btn.innerHTML = `<div class="app-icon folder-grid" style="background:var(--surface);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;place-items:stretch;place-content:stretch;box-sizing:border-box;gap:4px;padding:8px"></div><div class="app-label">${a.folder}</div>`;
             btn.onclick = () => window.apriCartella(a.folder);
             griglia.appendChild(btn);
             cartelle[a.folder] = btn.firstElementChild;
