@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toolbox-cache-v26';
+const CACHE_NAME = 'toolbox-cache-v27';
 
 const urlsToCache = [
     './',
@@ -7,7 +7,7 @@ const urlsToCache = [
     './assets/icon.svg',
     './assets/apps.json',
     './moduli/index.js',
-    './moduli/ponte.js',
+    './moduli/bateolive_standalone.js',
     './moduli/admin.js',
     './moduli/calendario.js',
     './moduli/contatti.js',

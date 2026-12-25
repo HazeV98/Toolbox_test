@@ -101,6 +101,7 @@ export function init(container) {
         }
         // Ferma Livella
         window.removeEventListener('deviceorientation', handleOrientation);
+        sbloccaRotazione();
         // Ferma Audio
         if (audioContext) {
             audioContext.close();
@@ -156,12 +157,19 @@ export function init(container) {
                     <div class="level-bubble" id="level-bubble"></div>
                 </div>
                 <div class="level-text" id="level-text">X: 0° | Y: 0°</div>
+                <button id="btn-rotazione" class="btn outline" style="margin-top: 1rem;">Blocca rotazione</button>
                 <button id="btn-start-level" class="btn primary" style="margin-top: 1rem;">Avvia Sensore (Richiesto su iOS)</button>
             </div>
         `;
         levelBubble = document.getElementById('level-bubble');
         levelText = document.getElementById('level-text');
         
+        const btnRot = document.getElementById('btn-rotazione');
+        btnRot.onclick = async () => {
+            if (rotazioneBloccata) { sbloccaRotazione(); btnRot.textContent = 'Blocca rotazione'; return; }
+            btnRot.textContent = (await bloccaRotazione()) ? 'Sblocca rotazione' : 'Blocco non supportato da questo browser';
+        };
+
         const btnStart = document.getElementById('btn-start-level');
         btnStart.addEventListener('click', async () => {
             if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -443,6 +451,33 @@ export function init(container) {
     observer.observe(document.body, { childList: true, subtree: true });
 }
 
+// ---------- Blocco rotazione ----------
+let rotazioneBloccata = false, schermoIntero = false;
+
+async function bloccaRotazione() {
+    const tipo = screen.orientation?.type;
+    if (!tipo || !screen.orientation.lock) return false;
+    try {
+        await screen.orientation.lock(tipo); // basta questo nell'app installata
+    } catch {
+        try { // nel browser serve prima lo schermo intero
+            await document.documentElement.requestFullscreen();
+            schermoIntero = true;
+            await screen.orientation.lock(tipo);
+        } catch {
+            sbloccaRotazione();
+            return false;
+        }
+    }
+    return (rotazioneBloccata = true);
+}
+
+function sbloccaRotazione() {
+    try { screen.orientation?.unlock?.(); } catch {}
+    if (schermoIntero && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    rotazioneBloccata = schermoIntero = false;
+}
+
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
 :where(.tb-strumenti input:not([type=checkbox],[type=radio],[type=color],[type=range]),.tb-strumenti select,.tb-strumenti textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
@@ -518,6 +553,7 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
 let finestra, parti = [], primaDi, osservatore;
 
 function chiudi() {
+    sbloccaRotazione();
     osservatore.disconnect();
     // stacca tutto dal documento: niente ID doppi tra moduli, i dati restano vivi
     parti = [...document.body.children].filter(el => !primaDi.has(el));
