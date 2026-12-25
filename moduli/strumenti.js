@@ -20,6 +20,16 @@ export function init(container) {
 
             /* Stili Livella */
             .level-container { width: 200px; height: 200px; border-radius: 50%; border: 3px solid var(--text-secondary); position: relative; margin: 2rem auto; background: rgba(150,150,150,0.1); display: flex; justify-content: center; align-items: center;}
+            .level-griglia { display: grid; grid-template-columns: 200px 36px; gap: 14px; justify-content: center; margin: 1.5rem 0 0; }
+            .level-griglia .level-container { margin: 0; box-sizing: border-box; }
+            .fiala { position: relative; display: flex; justify-content: center; align-items: center; border: 2px solid var(--text-secondary); border-radius: 18px; background: rgba(150,150,150,0.1); box-sizing: border-box; }
+            .fiala.verticale { width: 36px; height: 200px; }
+            .fiala.orizzontale { width: 200px; height: 36px; }
+            .fiala::before, .fiala::after { content: ""; position: absolute; background: var(--accent-color); }
+            .fiala.orizzontale::before, .fiala.orizzontale::after { width: 2px; height: 100%; left: calc(50% - 18px); }
+            .fiala.orizzontale::after { left: calc(50% + 16px); }
+            .fiala.verticale::before, .fiala.verticale::after { height: 2px; width: 100%; top: calc(50% - 18px); }
+            .fiala.verticale::after { top: calc(50% + 16px); }
             .level-center-mark { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed var(--accent-color); position: absolute; }
             .level-bubble { width: 30px; height: 30px; background: #10b981; border-radius: 50%; position: absolute; transition: transform 0.1s ease-out; box-shadow: 0 2px 5px rgba(0,0,0,0.3); }
             .level-text { font-family: monospace; font-size: 1.2rem; margin-top: 1rem; text-align: center; }
@@ -152,9 +162,13 @@ export function init(container) {
             <div style="text-align:center;">
                 <h3 style="margin-bottom: 0.5rem;">Livella a bolla</h3>
                 <p style="font-size:0.85rem; color:var(--text-secondary);">Appoggia il telefono su una superficie.</p>
-                <div class="level-container">
-                    <div class="level-center-mark"></div>
-                    <div class="level-bubble" id="level-bubble"></div>
+                <div class="level-griglia">
+                    <div class="level-container">
+                        <div class="level-center-mark"></div>
+                        <div class="level-bubble" id="level-bubble"></div>
+                    </div>
+                    <div class="fiala verticale" aria-label="Livella verticale"><div class="level-bubble" id="bolla-v"></div></div>
+                    <div class="fiala orizzontale" aria-label="Livella orizzontale"><div class="level-bubble" id="bolla-h"></div></div>
                 </div>
                 <div class="level-text" id="level-text">X: 0° | Y: 0°</div>
                 <button id="btn-rotazione" class="btn outline" style="margin-top: 1rem;">Blocca rotazione</button>
@@ -205,12 +219,23 @@ export function init(container) {
         if (x >  90) x =  90;
         if (x < -90) x = -90;
 
-        levelText.innerText = `X: ${Math.round(x)}° | Y: ${Math.round(y)}°`;
+        levelText.innerText = `X: ${x.toFixed(1)}° | Y: ${y.toFixed(1)}°`;
+
+        // Fiale laterali: fondo scala a 10°, quindi molto più sensibili del cerchio
+        const corsa = (gradi) => Math.max(-10, Math.min(10, gradi)) / 10 * 80;
+        const fiala = (id, gradi, spostamento) => {
+            const bolla = document.getElementById(id);
+            if (!bolla) return;
+            bolla.style.transform = spostamento;
+            bolla.style.background = Math.abs(gradi) < 0.5 ? '#10b981' : '#ef4444';
+        };
+        fiala('bolla-h', x, `translateX(${-corsa(x)}px)`);
+        fiala('bolla-v', y, `translateY(${-corsa(y)}px)`);
 
         // Calcola lo spostamento della bolla (Max spostamento = 85px dal centro per stare nel cerchio)
         const maxDist = 85; 
-        const moveX = (x / 90) * maxDist;
-        const moveY = (y / 90) * maxDist;
+        const moveX = -(x / 90) * maxDist; // come una bolla vera: va verso il lato alto
+        const moveY = -(y / 90) * maxDist;
 
         levelBubble.style.transform = `translate(${moveX}px, ${moveY}px)`;
 
