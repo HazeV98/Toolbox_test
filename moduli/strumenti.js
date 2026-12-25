@@ -42,10 +42,7 @@ export function init(container) {
     container.innerHTML = `
         <div class="module-wrapper" style="display: flex; flex-direction: column; height: 100%;">
             <div class="sensors-header">
-                <h2 class="sensors-title">
-                    <span class="material-symbols-outlined">sensors</span> Strumenti
-                </h2>
-            </div>
+                </div>
 
             <!-- MENU PRINCIPALE SENSORI -->
             <div id="sensors-home" class="tool-grid">
@@ -448,9 +445,6 @@ export function init(container) {
 
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
-.tb-finestra{width:min(960px,calc(100vw - 20px))!important;max-width:960px!important;height:92dvh;max-height:92dvh!important;display:flex;flex-direction:column;box-sizing:border-box;padding:16px!important;transform:none!important;animation:none!important;backdrop-filter:none!important}
-.tb-testa{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.tb-corpo{flex:1;overflow:auto;min-height:0}
 :where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
 @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 .btn:where(.tb-strumenti,.tb-strumenti *){flex: 1; padding: 0.8rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: opacity 0.2s, transform 0.1s;}
@@ -513,12 +507,10 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
         transform: translateY(12px) translateX(8px);
     }
 }
-.tb-strumenti .icon-btn,.icon-btn.tb-strumenti,.tb-strumenti .list-options-btn,.list-options-btn.tb-strumenti,.tb-strumenti .btn-copy-contact,.btn-copy-contact.tb-strumenti,.tb-strumenti .btn-action-contact,.btn-action-contact.tb-strumenti,.tb-strumenti .btn-delete-contact,.btn-delete-contact.tb-strumenti{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-.tb-testa{display:flex;justify-content:flex-end;flex:0 0 auto}
-.tb-chiudi{all:unset;box-sizing:border-box;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--primary);cursor:pointer;border-radius:50%}
-.tb-chiudi:focus-visible{outline:3px solid var(--primary)}
-.tb-finestra{padding:8px 12px 12px!important}
-.tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding-left:0!important;padding-right:0!important;padding-top:0!important;margin-top:0!important}
+
+.tb-corpo{flex:1;overflow-y:auto;min-height:0}
+.tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important}
+.tb-corpo :is([class$="-header"],.cal-header)>:last-child:not(:first-child),.tb-corpo :is([class$="-header"])>button:only-child{margin-left:auto}
 `;
 let finestra, parti = [], primaDi, osservatore;
 
@@ -542,9 +534,9 @@ export async function avviaMotoreStrumenti(db, authUtility, datiUtente, admin) {
         finestra.style.display = 'flex';
         return;
     }
-    document.body.insertAdjacentHTML('beforeend', `<div id="modal-strumenti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content tb-finestra"><div class="tb-testa"><button class="tb-chiudi" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></div><div class="tb-corpo tb-strumenti"></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="modal-strumenti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content" style="max-width:440px;height:85vh;display:flex;flex-direction:column;padding:20px;position:relative;transform:none;animation:none;backdrop-filter:none"><i class="fa-solid fa-xmark close-modal tb-x" role="button" aria-label="Chiudi" style="position:absolute;right:20px;top:20px;font-size:24px;cursor:pointer;color:var(--text-muted)"></i><h3 style="margin-top:0;color:var(--primary);font-weight:800;border-bottom:1px solid var(--border-color);padding-bottom:15px;display:flex;align-items:center;gap:10px"><i class="fa-solid fa-screwdriver-wrench"></i> Strumenti</h3><div class="tb-corpo tb-strumenti"></div></div></div>`);
     finestra = document.body.lastElementChild;
-    finestra.querySelector('.tb-testa button').onclick = chiudi;
+    finestra.onclick = (e) => { if (e.target === finestra || e.target.classList.contains('tb-x')) { chiudi(); finestra.style.display = 'none'; } };
     try {
         await init(finestra.querySelector('.tb-corpo'));
         [...document.body.children].filter(el => !primaDi.has(el) && el !== finestra).forEach(el => el.classList.add('tb-strumenti'));

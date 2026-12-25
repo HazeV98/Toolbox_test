@@ -814,12 +814,10 @@ export function initUIMeteo() {
         </style>
 
         <div id="modal-meteo-main" class="modal-overlay" style="display:none;" onclick="window.chiudiSuSfondo(event, 'modal-meteo-main')">
-            <div class="modal-content meteo-modal-content">
-                <button type="button" class="meteo-modal-close" aria-label="Chiudi Meteo e Maree" title="Chiudi" onclick="document.getElementById('modal-meteo-main').style.display='none'">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
+            <div class="modal-content meteo-modal-content" style="max-width:440px;height:85vh;display:flex;flex-direction:column;padding:20px;position:relative">
+                <i class="fa-solid fa-xmark close-modal" role="button" aria-label="Chiudi" style="position:absolute;right:20px;top:20px;font-size:24px;cursor:pointer;color:var(--text-muted)" onclick="document.getElementById('modal-meteo-main').style.display='none'"></i>
 
-                <h3 class="meteo-title-bar">
+                <h3 style="margin-top:0;color:var(--primary);font-weight:800;border-bottom:1px solid var(--border-color);padding-bottom:15px;display:flex;align-items:center;gap:10px">
                     <i class="fa-solid fa-cloud-sun-rain"></i> Meteo e Maree
                 </h3>
 

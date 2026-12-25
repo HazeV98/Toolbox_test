@@ -91,9 +91,6 @@ export function init(container) {
         <div class="module-wrapper" style="position: relative; display: flex; flex-direction: column; height: 100%;">
             
             <div class="contacts-header">
-                <h2 class="contacts-title">
-                    <span class="material-symbols-outlined">call</span> Numeri Utili
-                </h2>
                 <div style="display: flex; gap: 0.5rem;">
                     ${isAdmin ? `
                     <button id="btn-admin-contacts" class="icon-btn" aria-label="Numeri Utenti" style="color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);">
@@ -458,9 +455,6 @@ export function init(container) {
 
 // ---------- Finestra del modulo (stile e lanciatore) ----------
 const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-main);--text-secondary:var(--text-muted);--surface-color:var(--surface);--surface-strong:var(--surface);--surface-soft:var(--surface-hover);--surface-light:var(--surface-hover);--border-soft:var(--border-color);--border-radius:16px;--radius-md:12px;--shadow:var(--shadow-md)}
-.tb-finestra{width:min(960px,calc(100vw - 20px))!important;max-width:960px!important;height:92dvh;max-height:92dvh!important;display:flex;flex-direction:column;box-sizing:border-box;padding:16px!important;transform:none!important;animation:none!important;backdrop-filter:none!important}
-.tb-testa{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.tb-corpo{flex:1;overflow:auto;min-height:0}
 :where(.tb-corpo) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea){box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--surface);color:var(--text-main);font:inherit;max-width:100%}
 .loader:where(.tb-contatti,.tb-contatti *){border: 4px solid rgba(150, 150, 150, 0.2); border-top: 4px solid var(--accent-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-top: 1rem;}
 @keyframes spin{ 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -538,12 +532,10 @@ const STILE = `:root{--accent-color:var(--primary);--text-primary:var(--text-mai
         transform: translateY(12px) translateX(8px);
     }
 }
-.tb-contatti .icon-btn,.icon-btn.tb-contatti,.tb-contatti .list-options-btn,.list-options-btn.tb-contatti,.tb-contatti .btn-copy-contact,.btn-copy-contact.tb-contatti,.tb-contatti .btn-action-contact,.btn-action-contact.tb-contatti,.tb-contatti .btn-delete-contact,.btn-delete-contact.tb-contatti{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
-.tb-testa{display:flex;justify-content:flex-end;flex:0 0 auto}
-.tb-chiudi{all:unset;box-sizing:border-box;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--primary);cursor:pointer;border-radius:50%}
-.tb-chiudi:focus-visible{outline:3px solid var(--primary)}
-.tb-finestra{padding:8px 12px 12px!important}
-.tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding-left:0!important;padding-right:0!important;padding-top:0!important;margin-top:0!important}
+
+.tb-corpo{flex:1;overflow-y:auto;min-height:0}
+.tb-corpo>*:not(style):not(.modal-overlay){border:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important}
+.tb-corpo :is([class$="-header"],.cal-header)>:last-child:not(:first-child),.tb-corpo :is([class$="-header"])>button:only-child{margin-left:auto}
 `;
 let finestra, parti = [], primaDi, osservatore;
 
@@ -568,9 +560,9 @@ export async function avviaMotoreContatti(db, authUtility, datiUtente, admin) {
         finestra.style.display = 'flex';
         return;
     }
-    document.body.insertAdjacentHTML('beforeend', `<div id="modal-contatti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content tb-finestra"><div class="tb-testa"><button class="tb-chiudi" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button></div><div class="tb-corpo tb-contatti"></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="modal-contatti-main" class="modal-overlay" style="display:flex;z-index:1000"><div class="modal-content" style="max-width:440px;height:85vh;display:flex;flex-direction:column;padding:20px;position:relative;transform:none;animation:none;backdrop-filter:none"><i class="fa-solid fa-xmark close-modal tb-x" role="button" aria-label="Chiudi" style="position:absolute;right:20px;top:20px;font-size:24px;cursor:pointer;color:var(--text-muted)"></i><h3 style="margin-top:0;color:var(--primary);font-weight:800;border-bottom:1px solid var(--border-color);padding-bottom:15px;display:flex;align-items:center;gap:10px"><i class="fa-solid fa-phone"></i> Numeri utili</h3><div class="tb-corpo tb-contatti"></div></div></div>`);
     finestra = document.body.lastElementChild;
-    finestra.querySelector('.tb-testa button').onclick = chiudi;
+    finestra.onclick = (e) => { if (e.target === finestra || e.target.classList.contains('tb-x')) { chiudi(); finestra.style.display = 'none'; } };
     try {
         await init(finestra.querySelector('.tb-corpo'));
         [...document.body.children].filter(el => !primaDi.has(el) && el !== finestra).forEach(el => el.classList.add('tb-contatti'));
